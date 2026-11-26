@@ -1,0 +1,19 @@
+# Note for GPU setups (e.g., Max's CUDA machine for TabPFN v2):
+# Install the CUDA-matched PyTorch wheel from https://pytorch.org/get-started/locally/
+# before or after installing these dependencies, and verify HuggingFace access / auth
+# if TabPFN v2 weights require downloading gated checkpoints.
+
+numpy>=1.26
+pandas>=2.2
+pyarrow>=15.0
+scikit-learn>=1.4
+xgboost>=2.0
+tabpfn>=2.0
+torch>=2.2
+scipy>=1.12
+matplotlib>=3.8
+seaborn>=0.13
+pyyaml>=6.0
+ucimlrepo>=0.0.7
+xlrd>=2.0
+openpyxl>=3.1

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# Notebooks & IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Datasets (keep directory placeholders)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Large model prediction dumps (keep directory placeholder; track metrics & figures)
+results/predictions/*
+!results/predictions/.gitkeep
+
+# Optional local model caches
+*.pt
+*.ckpt
+*.safetensors

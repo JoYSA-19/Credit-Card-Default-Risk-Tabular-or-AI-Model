@@ -1,0 +1,57 @@
+dataset:
+  name: uci_default_credit_card_clients
+  uci_id: 350
+  n_total: 30000
+  id_col: ID
+  raw_target_col: "default payment next month"
+  target_col: default_payment_next_month
+
+preprocessing:
+  drop_cols: ["ID"]
+  education_collapse:
+    0: 4
+    5: 4
+    6: 4
+  marriage_collapse:
+    0: 3
+  keep_pay_codes_intact: true
+  categorical_cols: ["SEX", "EDUCATION", "MARRIAGE"]
+  pay_cols: ["PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"]
+  resampling: none
+
+splits:
+  base_seed: 42
+  val_size: 2000
+  test_size: 6000
+  pool_size: 22000
+  primary_train_size: 2000
+  sensitivity_train_sizes: [500, 1000, 2000, 5000, 10000, 22000]
+  robustness_seeds: [42, 101, 202, 303, 404]
+
+models:
+  logistic_regression:
+    max_train_size: 22000
+  mlp:
+    max_train_size: 22000
+  xgboost:
+    max_train_size: 22000
+  tabpfn_v2:
+    max_train_size: 10000  # Skip n=22000; TabPFN v2 supports up to 10,000 in-context rows
+
+evaluation:
+  recalibration_methods: ["platt", "isotonic"]
+  primary_recalibration: platt
+  n_bins: 10
+  subgroups:
+    binary:
+      recent_delinquency: "PAY_0 >= 1"
+      no_recent_delinquency: "PAY_0 <= 0"
+    three_tier:
+      never_delinquent: "max(PAY_0..PAY_6) <= 0"
+      past_only_delinquent: "PAY_0 <= 0 and max(PAY_2..PAY_6) >= 1"
+      currently_delinquent: "PAY_0 >= 1"
+  expected_loss:
+    lgd_illustrative: 0.80
+    primary_ead_col: BILL_AMT1
+    secondary_ead_col: LIMIT_BAL
+    clamp_ead_min: 0.0
