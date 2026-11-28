@@ -97,3 +97,12 @@ Append-only log of key project decisions, rationales, and rejected alternatives.
 - **Decision:** Run model training and TabPFN v2 inference on Max's GPU machine. Evaluate all 4 models across `n = 500, 1000, 2000, 5000, 10000` in Exp 2 and 5 seeds at `n = 2000` in Exp 3; evaluate the full `22,000`-row training pool ceiling for LR, MLP, and XGBoost (skipping `22,000` for TabPFN v2, whose official architecture ceiling is 10,000 in-context samples).
 - **Rationale:** GPU acceleration makes 5-seed robustness and multi-size sensitivity fast and reproducible, while honoring TabPFN v2's documented 10k in-context regime and still showing the full-data supervised ceiling (`22k`).
 - **Alternatives Rejected:** Restricting all experiments to `n = 2,000` single-seed only (leaves data-efficiency and full-data ceiling questions unanswered).
+
+---
+
+### DEC-011: Deterministic Stratification and Frozen Artifact Integrity
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Decision:** Generate partitions with seeded NumPy per-class permutations. Allocate validation/test positives using the full-data rate, rounded to the nearest integer (half up); allocate training positives using the pool rate. Reuse per-class prefixes to guarantee nested learning-curve membership. Primary training, the matching nested subset, and base-seed robustness training share identical rows. Store integer `row_id` lists and validate disjoint held-out partitions, pool-only training, complete coverage, class counts, and nesting.
+- **Rationale:** Fixed split sizes cannot generally reproduce the exact global class ratio. Validation allows at most one borrower from the parent distribution's ideal positive count and reports actual rates. This preserves the natural distribution without changing row counts. Preparation reads the checksum-verified workbook inside the original raw ZIP, preserving separately edited Excel copies. Processed outputs are frozen; reruns verify identical bytes rather than replacing changed artifacts.
+- **Alternatives Rejected:** Independent random samples for each learning-curve size (breaks nesting); forcing exact ratios through resampling; silently regenerating changed frozen artifacts.

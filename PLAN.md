@@ -101,8 +101,8 @@ Dedicate an explicit section in the final presentation and analysis to **Tabular
 ## 6. Weekly Checklist
 
 ### Week 1 — Data Preparation & Model Integration
-- [ ] `[Jiayi]` Download UCI Default of Credit Card Clients dataset (`id=350`) to `data/raw/`.
-- [ ] `[Jiayi]` Implement `src/data/` cleaning + stratified split generator producing `cleaned.parquet` and `splits.json`; verify zero index overlap and identical class ratios across splits.
+- [x] `[Jiayi]` Download UCI Default of Credit Card Clients dataset (`id=350`) to `data/raw/`.
+- [x] `[Jiayi]` Implement `src/data/` cleaning + stratified split generator producing `cleaned.parquet` and `splits.json`; verify zero index overlap and class ratios within one-row rounding tolerance (see `data/processed/split_report.json`).
 - [ ] `[Max]` Implement `src/models/` unified runner & zero-leakage preprocessing pipelines (OHE + `StandardScaler` fit on train only for LR/MLP; native/clean features for XGBoost & TabPFN v2).
 - [ ] `[Max]` Run end-to-end smoke test on `exp1_primary_n2000_s42` for LR, MLP, XGBoost, and TabPFN v2 (GPU) and emit Contract 2 artifacts.
 - [ ] `[Jonathan]` Build `src/evaluation/` metric, Platt/Isotonic recalibration, subgroup, and EL scripts against LR/baseline Contract 2 outputs.

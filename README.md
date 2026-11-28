@@ -33,20 +33,118 @@ CMPT 983 G500 Course Project evaluating **TabPFN v2** (a pretrained tabular foun
 
 ## Quickstart Setup
 
-Requires **Python 3.10+**.
+Requires **Python 3.10+**. Run from the repository root. Install all project and test dependencies once from `requirements.txt`; subsequent steps use the same environment.
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+```
+
+**Linux (Bash):**
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 ```
+
+The commands below call the virtual environment's Python directly, so activation is optional.
 
 ### GPU & TabPFN v2 Note (Max's Environment)
 
 - On CUDA machines, install the CUDA-matched `torch` wheel before or alongside `requirements.txt`.
 - Ensure network/HuggingFace access is configured so `tabpfn` can download the pretrained TabPFN v2 checkpoint on first run.
 - All experiment defaults (splits, seeds, preprocessing rules, subgroup definitions, and EL parameters) are centralized in [`configs/experiments.yaml`](configs/experiments.yaml).
+
+### Data ingestion (Jiayi)
+
+Ingestion downloads the original ZIP from [UCI dataset 350](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients), preserves its Excel workbook, and checks the raw-data contract. After the one-time setup above, run from the repository root.
+
+**Windows (PowerShell):**
+
+```powershell
+.venv/Scripts/python.exe -m src.data.ingest
+.venv/Scripts/python.exe -m pytest tests/test_ingest.py -q
+```
+
+**Linux (Bash):**
+
+```bash
+.venv/bin/python -m src.data.ingest
+.venv/bin/python -m pytest tests/test_ingest.py -q
+```
+
+The offline tests use synthetic inputs; the ingestion command validates the real workbook.
+
+Successful ingestion creates these gitignored files under `data/raw/`:
+
+- `uci_350_original.zip`: unchanged source download.
+- `default of credit card clients.xls`: unchanged workbook from the ZIP.
+- `ingestion_manifest.json`: acquisition source/time, dataset attribution, parser details, validation contract, and SHA-256 checksums. Written last to mark completion.
+- `raw_profile.json`: shape, missing counts, class counts, category codes, numeric ranges, and duplicate counts.
+
+Checks require 30,000 rows, the identifier plus 23 features and target, unique IDs, no missing/nonfinite values, binary labels containing both classes, and expected raw categorical domains. Parsing uses the descriptive second header row; no rows are reordered, dropped, encoded, or recoded. Negative bill balances are preserved. Duplicate predictor rows are reported and retained.
+
+Rerunning the command verifies cached checksums and validates the workbook without network access or changing the snapshot. To ingest a previously downloaded original UCI ZIP offline:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv/Scripts/python.exe -m src.data.ingest --source "C:/path/to/uci-download.zip"
+```
+
+**Linux (Bash):**
+
+```bash
+.venv/bin/python -m src.data.ingest --source "/path/to/uci-download.zip"
+```
+
+Changed or incomplete cached artifacts cause an error rather than automatic replacement. Inspect those files first; use `--raw-dir data/raw/review_snapshot` for a separate acquisition if needed.
+
+### Cleaning and frozen benchmark splits (Jiayi)
+
+After ingestion, run:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv/Scripts/python.exe -m src.data.prepare
+.venv/Scripts/python.exe -m pytest tests -q
+```
+
+**Linux (Bash):**
+
+```bash
+.venv/bin/python -m src.data.prepare
+.venv/bin/python -m pytest tests -q
+```
+
+Preparation reads the workbook inside the preserved original ZIP and verifies both against the ingestion manifest. It leaves any separately opened or edited Excel copy untouched. It drops `ID`, assigns stable source-order `row_id` values `0..29999`, renames the target, recodes `EDUCATION` `{0,5,6}->4` and `MARRIAGE` `0->3`, and preserves all other values and all 30,000 rows. Every output column is `int64`. Encoding/scaling must still be fitted on training data inside each model run.
+
+Outputs under `data/processed/` (gitignored):
+
+- `cleaned.parquet`: `row_id`, the 23 predictors, and `default_payment_next_month`.
+- `splits.json`: `val_idx`, `test_idx`, `pool_idx`, `primary_train_idx`, `nested_train_idx` keyed by size strings, and `robustness_train_idx` keyed by seed strings. Metadata records the configuration, algorithm, and source/parquet checksums.
+- `split_report.json`: row/class counts, default rates, overlap counts, and nesting checks for every partition and training subset.
+
+The base-seed-42 partition contains 2,000 validation rows, 6,000 test rows, and a 22,000-row training pool. Training samples use only the pool. Learning-curve sizes are nested (`500 < 1000 < 2000 < 5000 < 10000 < 22000`); the 2,000-row nested sample and seed-42 robustness sample equal the primary sample. Robustness draws can overlap each other; every draw excludes validation and test.
+
+Stratification uses independent per-class shuffles with NumPy's seeded generator and nearest-integer positive counts (half rounded up). Validation/test counts use the full-data rate; training counts use the pool rate. Exact identical class ratios are generally impossible with fixed integer split sizes: validation permits at most one borrower from the ideal class count, and the report shows actual rates. No rows are resampled or removed to force equality.
+
+Rerunning verifies byte-identical artifacts. Existing changed or incomplete outputs are rejected; `--output-dir data/processed/another_snapshot` creates a separate set without replacing frozen splits. All index lists contain `row_id` values, not the original Excel IDs. Model code can load the primary training data with:
+
+```python
+import json
+from pathlib import Path
+import pandas as pd
+
+data = pd.read_parquet("data/processed/cleaned.parquet").set_index("row_id")
+splits = json.loads(Path("data/processed/splits.json").read_text())
+train = data.loc[splits["primary_train_idx"]]
+X_train = train.drop(columns="default_payment_next_month")
+y_train = train["default_payment_next_month"]
+```
 
 ---
 

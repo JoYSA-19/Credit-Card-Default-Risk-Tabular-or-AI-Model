@@ -17,3 +17,6 @@ pyyaml>=6.0
 ucimlrepo>=0.0.7
 xlrd>=2.0
 openpyxl>=3.1
+
+# Tests (included in the one-time project setup)
+pytest>=8.0
