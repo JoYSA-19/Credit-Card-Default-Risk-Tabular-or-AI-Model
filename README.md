@@ -146,6 +146,29 @@ X_train = train.drop(columns="default_payment_next_month")
 y_train = train["default_payment_next_month"]
 ```
 
+### Model training and prediction runs (Max)
+
+After the processed data artifacts exist, run models separately for an experiment:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv/Scripts/python.exe -m src.models.train --exp-id exp1_primary_n2000_s42 --model logistic_regression
+.venv/Scripts/python.exe -m src.models.train --exp-id exp1_primary_n2000_s42 --model mlp
+.venv/Scripts/python.exe -m src.models.train --exp-id exp1_primary_n2000_s42 --model xgboost
+.venv/Scripts/python.exe -m src.models.train --exp-id exp1_primary_n2000_s42 --model tabpfn_v2 --device cuda
+```
+
+For a no-GPU machine, omit `--device cuda` and the runner will select CPU automatically. On the primary experiment, MLP and XGBoost are tuned on validation AUROC; later size/robustness runs reuse those selected hyperparameters. TabPFN v2 supports at most `n_train=10000`; its checkpoint also requires one-time Prior Labs license acceptance before inference.
+
+Exp 2 uses `exp2_size_n<N>_s42` for each configured training size; Exp 3 uses `exp3_robust_n2000_s<SEED>` for each configured robustness seed. At `n_train=22000`, run only LR, MLP, and XGBoost.
+
+Each run writes Contract 2 files under `results/predictions/<exp_id>/`:
+
+- `<model>_val.parquet`
+- `<model>_test.parquet`
+- `<model>_metadata.json`
+
 ---
 
 ## Repository Layout

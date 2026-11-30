@@ -38,8 +38,24 @@ def clean_data(raw: pd.DataFrame, config: dict) -> pd.DataFrame:
     ).copy()
     # No sorting or index-based joins: IDs refer to the preserved source positions.
     result.insert(0, "row_id", np.arange(len(result), dtype=np.int64))
-    result["EDUCATION"] = result["EDUCATION"].replace(rules["education_collapse"])
-    result["MARRIAGE"] = result["MARRIAGE"].replace(rules["marriage_collapse"])
+    education_keys = [int(key) for key in rules["education_collapse"]]
+    education_values = set(rules["education_collapse"].values())
+    if len(education_values) != 1:
+        raise ValueError("Education collapse rules must produce one target code.")
+    result["EDUCATION"] = np.where(
+        result["EDUCATION"].isin(education_keys),
+        next(iter(education_values)),
+        result["EDUCATION"],
+    ).astype("int64")
+    marriage_keys = [int(key) for key in rules["marriage_collapse"]]
+    marriage_values = set(rules["marriage_collapse"].values())
+    if len(marriage_values) != 1:
+        raise ValueError("Marriage collapse rules must produce one target code.")
+    result["MARRIAGE"] = np.where(
+        result["MARRIAGE"].isin(marriage_keys),
+        next(iter(marriage_values)),
+        result["MARRIAGE"],
+    ).astype("int64")
     result = result.astype("int64").reset_index(drop=True)
     validate_cleaned(result, config)
     return result

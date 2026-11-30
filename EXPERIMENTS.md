@@ -75,3 +75,6 @@ Central log of all benchmark runs defined in [`PLAN.md`](PLAN.md) and [`configs/
 | Date | Exp ID | Owner | Status | Key Takeaways / Anomalies |
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-26 | `repo-init` | All | Done | Initialized repo, `configs/experiments.yaml`, and project docs. |
+| 2026-11-30 | `exp1_primary_n2000_s42` | Max | Partial | LR, MLP, and XGBoost validation/test prediction artifacts generated. MLP and XGBoost selected by validation AUROC; TabPFN v2 awaits Prior Labs license acceptance/checkpoint access. |
+| 2026-11-30 | `exp2_size_*_s42` | Max | Partial | LR, MLP, and XGBoost artifacts generated for `n = 500, 1000, 2000, 5000, 10000, 22000`; TabPFN v2 awaits license/checkpoint access for `n <= 10000`. |
+| 2026-11-30 | `exp3_robust_n2000_s*` | Max | Partial | LR, MLP, and XGBoost artifacts generated for seeds `42, 101, 202, 303, 404`; TabPFN v2 awaits license/checkpoint access. |
