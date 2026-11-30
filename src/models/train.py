@@ -207,6 +207,44 @@ def _feature_columns() -> list[str]:
     ]
 
 
+def save_model_artifact(model: Any, model_name: str, models_dir: Path, exp_id: str) -> tuple[Path, str]:
+    model_dir = models_dir / exp_id
+    model_dir.mkdir(parents=True, exist_ok=True)
+    if model_name == "xgboost":
+        artifact_path = model_dir / f"{model_name}_model.ubj"
+        model.save_model(artifact_path)
+        return artifact_path, "xgboost_ubj"
+
+    _require_package("joblib")
+    import joblib
+
+    artifact_path = model_dir / f"{model_name}_model.joblib"
+    joblib.dump(model, artifact_path)
+    return artifact_path, "joblib"
+
+
+def load_model_artifact(model_name: str, artifact_path: Path) -> Any:
+    if model_name == "xgboost":
+        _require_package("xgboost")
+        from xgboost import XGBClassifier
+
+        model = XGBClassifier()
+        model.load_model(artifact_path)
+        return model
+
+    _require_package("joblib")
+    import joblib
+
+    return joblib.load(artifact_path)
+
+
+def _artifact_reference(artifact_path: Path) -> str:
+    try:
+        return artifact_path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(artifact_path.resolve())
+
+
 def tune_on_validation(
     model_name: str,
     seed: int,
@@ -257,6 +295,7 @@ def run_one(
     data_dir: Path,
     predictions_dir: Path,
     device: str = "auto",
+    models_dir: Path | None = None,
 ) -> dict[str, Any]:
     if model_name not in SUPPORTED_MODELS:
         raise ValueError(f"Unsupported model '{model_name}'.")
@@ -315,6 +354,11 @@ def run_one(
     ):
         raise ValueError("Model produced invalid probability predictions.")
 
+    model_artifacts_dir = models_dir or predictions_dir.parent / "models"
+    model_artifact_path, model_format = save_model_artifact(
+        model, model_name, model_artifacts_dir, exp_id
+    )
+
     val_output = pd.DataFrame({
         "row_id": val.index.to_numpy(dtype="int64"),
         "y_true": y_val.to_numpy(dtype="int64"),
@@ -340,6 +384,8 @@ def run_one(
         "train_time_sec": round(train_time, 6),
         "predict_time_sec": round(predict_time, 6),
         "hyperparams": hyperparams,
+        "model_artifact": _artifact_reference(model_artifact_path),
+        "model_format": model_format,
     }
     if tuning is not None:
         metadata["tuning"] = tuning
@@ -364,6 +410,11 @@ def parse_args() -> argparse.Namespace:
         "--predictions-dir",
         type=Path,
         default=REPO_ROOT / "results/predictions",
+    )
+    parser.add_argument(
+        "--models-dir",
+        type=Path,
+        default=REPO_ROOT / "results/models",
     )
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     parser.add_argument(
@@ -394,6 +445,7 @@ def main() -> None:
                 data_dir=args.data_dir,
                 predictions_dir=args.predictions_dir,
                 device=args.device,
+                models_dir=args.models_dir,
             )
         except (FileNotFoundError, ImportError, ValueError) as exc:
             raise SystemExit(f"Error: {exc}")

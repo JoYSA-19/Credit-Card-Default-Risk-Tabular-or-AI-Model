@@ -146,6 +146,29 @@ X_train = train.drop(columns="default_payment_next_month")
 y_train = train["default_payment_next_month"]
 ```
 
+### Use the trained baseline models
+
+The primary experiment (`exp1_primary_n2000_s42`) includes fitted Logistic Regression, MLP, and XGBoost artifacts under `results/models/exp1_primary_n2000_s42/`. They use the frozen 2,000-row training split, seed 42, and the recorded primary-experiment hyperparameters. Inference runs on CPU and does not require the training dataset or a training run.
+
+Use Python 3.12 and install the versions used to verify the saved models:
+
+```bash
+python -m pip install numpy==2.5.5 scipy==1.18.1 pandas==3.0.1 scikit-learn==1.9.1 joblib==1.6.0 xgboost==3.4.1 PyYAML==6.0.4
+```
+
+From the repository root, load a CSV containing the 23 UCI feature columns. The helper selects the columns in training order and applies the category remapping from `configs/experiments.yaml`. The LR and MLP artifacts include their fitted scaling and one-hot encoding. XGBoost uses the cleaned integer features directly. `ID` and label columns are optional and ignored.
+
+```python
+import pandas as pd
+from src.models.predict import predict_default_probability
+
+rows = pd.read_csv("new_customers.csv")
+for model in ("logistic_regression", "mlp", "xgboost"):
+    print(model, predict_default_probability(rows, model).to_list())
+```
+
+Each score is the raw predicted probability of default next month (class `1`), in input row order. Load joblib artifacts only from a trusted checkout.
+
 ### Model training and prediction runs (Max)
 
 After the processed data artifacts exist, run models separately for an experiment:

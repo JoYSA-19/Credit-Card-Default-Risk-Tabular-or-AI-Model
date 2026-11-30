@@ -2,6 +2,7 @@
 
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -76,6 +77,14 @@ def test_experiment_contract_uses_row_ids_and_raw_probabilities(tmp_path, synthe
             {"random_state": seed, **(hyperparam_overrides or {})},
         ),
     )
+    def fake_save_model(model, model_name, models_dir, exp_id):
+        model_dir = models_dir / exp_id
+        model_dir.mkdir(parents=True, exist_ok=True)
+        artifact = model_dir / f"{model_name}_model.test"
+        artifact.write_bytes(b"synthetic model")
+        return artifact, "test"
+
+    monkeypatch.setattr(train, "save_model_artifact", fake_save_model)
 
     predictions_dir = tmp_path / "predictions"
     metadata = train.run_one(
@@ -101,6 +110,34 @@ def test_experiment_contract_uses_row_ids_and_raw_probabilities(tmp_path, synthe
     assert json.loads(
         (exp_dir / "logistic_regression_metadata.json").read_text()
     )["model"] == "logistic_regression"
+
+
+@pytest.mark.parametrize("model_name", ["logistic_regression", "mlp", "xgboost"])
+def test_saved_model_reloads_with_identical_probabilities(
+    tmp_path, synthetic_inputs, model_name
+):
+    predictions_dir = tmp_path / "predictions"
+    metadata = train.run_one(
+        exp_id="exp1_primary_n50_s42",
+        model_name=model_name,
+        data_dir=synthetic_inputs,
+        predictions_dir=predictions_dir,
+        device="cpu",
+    )
+    model_path = train.REPO_ROOT / Path(metadata["model_artifact"])
+    restored = train.load_model_artifact(model_name, model_path)
+    test_data = pd.read_parquet(synthetic_inputs / "cleaned.parquet").set_index("row_id")
+    x_test = test_data.loc[range(50, 150)].drop(columns=train.TARGET)
+    expected = pd.read_parquet(
+        predictions_dir / "exp1_primary_n50_s42" / f"{model_name}_test.parquet"
+    )["y_prob_raw"].to_numpy()
+    actual = restored.predict_proba(x_test)[:, 1]
+
+    np.testing.assert_allclose(actual, expected, rtol=1e-6, atol=1e-7)
+    assert model_path.is_file()
+    assert metadata["model_format"] == (
+        "xgboost_ubj" if model_name == "xgboost" else "joblib"
+    )
 
 
 def test_real_logistic_regression_runs_on_synthetic_contract(tmp_path, synthetic_inputs):
