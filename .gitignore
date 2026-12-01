@@ -33,6 +33,12 @@ results/predictions/*
 !results/predictions/.gitkeep
 
 # Optional local model caches
+results/models/*
+!results/models/exp1_primary_n2000_s42/
+results/models/exp1_primary_n2000_s42/*
+!results/models/exp1_primary_n2000_s42/logistic_regression_model.joblib
+!results/models/exp1_primary_n2000_s42/mlp_model.joblib
+!results/models/exp1_primary_n2000_s42/xgboost_model.ubj
 *.pt
 *.ckpt
 *.safetensors
