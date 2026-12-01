@@ -192,6 +192,31 @@ Each run writes Contract 2 files under `results/predictions/<exp_id>/`:
 - `<model>_test.parquet`
 - `<model>_metadata.json`
 
+### Evaluation and visualization (Jonathan)
+
+Once Contract 2 prediction files exist under `results/predictions/` for at least the primary experiment (`exp1_primary_n2000_s42`), run the evaluation and plotting pipeline from the repository root:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv/Scripts/python.exe -m src.evaluation.run_eval
+.venv/Scripts/python.exe -m src.viz.plots
+.venv/Scripts/python.exe -m pytest tests -q
+```
+
+**Linux / macOS (Bash):**
+
+```bash
+.venv/bin/python -m src.evaluation.run_eval
+.venv/bin/python -m src.viz.plots
+.venv/bin/python -m pytest tests -q
+```
+
+Both commands auto-detect every available model (`logistic_regression`, `mlp`, `xgboost`, `tabpfn_v2`) across Exp 1, Exp 2, and Exp 3 and record coverage in `results/metrics/evaluation_manifest.json`. When `tabpfn_v2` predictions are added later, re-running those two commands refreshes all CSVs in `results/metrics/` and all 300-DPI PNG figures in `results/figures/`:
+
+- `results/metrics/`: `exp1_overall_metrics.csv`, `exp1_reliability_bins.csv`, `exp1_subgroups_binary.csv`, `exp1_subgroups_three_tier.csv`, `exp1_portfolio_el.csv`, `exp2_size_sensitivity.csv`, `exp3_robustness_runs.csv`, `exp3_robustness_summary.csv`, `evaluation_manifest.json`.
+- `results/figures/`: `exp1_reliability_diagrams.png`, `exp1_metrics_comparison.png`, `exp1_subgroup_calibration_el.png`, `exp2_learning_curves.png`, `exp3_robustness.png`.
+
 ---
 
 ## Repository Layout
@@ -200,7 +225,7 @@ Each run writes Contract 2 files under `results/predictions/<exp_id>/`:
 Credit-Card-Default-Risk-Tabular-or-AI-Model/
 ├── README.md                  # Project overview, setup, team roles
 ├── PLAN.md                    # Roadmap, teammate handoff contracts, experiment matrix
-├── DECISIONS.md               # Methodological & data decision log (DEC-001..DEC-010)
+├── DECISIONS.md               # Methodological & data decision log (DEC-001..DEC-012)
 ├── EXPERIMENTS.md             # Standardized run log & results tables
 ├── requirements.txt           # Python dependencies
 ├── configs/

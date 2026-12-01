@@ -106,3 +106,17 @@ Append-only log of key project decisions, rationales, and rejected alternatives.
 - **Decision:** Generate partitions with seeded NumPy per-class permutations. Allocate validation/test positives using the full-data rate, rounded to the nearest integer (half up); allocate training positives using the pool rate. Reuse per-class prefixes to guarantee nested learning-curve membership. Primary training, the matching nested subset, and base-seed robustness training share identical rows. Store integer `row_id` lists and validate disjoint held-out partitions, pool-only training, complete coverage, class counts, and nesting.
 - **Rationale:** Fixed split sizes cannot generally reproduce the exact global class ratio. Validation allows at most one borrower from the parent distribution's ideal positive count and reports actual rates. This preserves the natural distribution without changing row counts. Preparation reads the checksum-verified workbook inside the original raw ZIP, preserving separately edited Excel copies. Processed outputs are frozen; reruns verify identical bytes rather than replacing changed artifacts.
 - **Alternatives Rejected:** Independent random samples for each learning-curve size (breaks nesting); forcing exact ratios through resampling; silently regenerating changed frozen artifacts.
+
+---
+
+### DEC-012: Evaluation Metric, Calibration Slope/Intercept, and Recalibration Numerical Conventions
+- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Decision:**
+  - Clip probabilities to `[1e-6, 1 - 1e-6]` before computing `logit(p)` so boundary predictions (`0.0` or `1.0`) never produce `inf`/`NaN` in calibration diagnostics or Platt scaling.
+  - Compute **ECE** using 10 equal-width probability bins across `[0.0, 1.0]` (final bin inclusive of `1.0`), weighted by bin sample counts.
+  - Compute **Calibration Slope** via unpenalized logistic regression ($\text{logit}(P(Y=1)) = \beta_0 + \beta_1 \cdot \text{logit}(\hat{p})$) and **Calibration Intercept** as Van Calster et al. (2019) Calibration-in-the-Large ($\alpha$ solving $\text{logit}(P(Y=1)) = \alpha + \text{logit}(\hat{p})$ with slope constrained to `1`).
+  - Fit **Platt scaling** via unpenalized logistic regression on clipped validation logits (`<model>_val.parquet`) and **Isotonic regression** (`y_min=0.0, y_max=1.0, out_of_bounds="clip"`) strictly on validation predictions before transforming test probabilities.
+  - Design `src/evaluation/run_eval.py` and `src/viz/plots.py` to auto-discover available models under `results/predictions/` and log missing models (currently `tabpfn_v2`) in `results/metrics/evaluation_manifest.json` so tables and figures refresh with one command once TabPFN v2 predictions are added.
+- **Rationale:** Matches Van Calster et al. (2019) clinical/risk calibration standards, avoids sklearn regularization shrinkage bias in Platt/calibration slope estimates, and decouples Jonathan's evaluation/visualization pipeline from the pending TabPFN v2 checkpoint access.
+- **Alternatives Rejected:** Quantile-bin ECE (varies bin width across models); penalized logistic regression for Platt/slope (shrinks slope toward zero); hard-failing evaluation when `tabpfn_v2` predictions are absent.

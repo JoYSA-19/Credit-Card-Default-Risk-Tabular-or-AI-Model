@@ -1,0 +1,141 @@
+{
+  "generated_at_utc": "2026-12-01T21:28:37.211190+00:00",
+  "primary_exp_id": "exp1_primary_n2000_s42",
+  "experiments": {
+    "exp1_primary_n2000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ],
+      "platt_params": {
+        "logistic_regression": {
+          "intercept": -0.39034985964070734,
+          "slope": 0.6468447436048617,
+          "eps": 1e-06
+        },
+        "mlp": {
+          "intercept": -0.38796861359804435,
+          "slope": 0.7227752780517334,
+          "eps": 1e-06
+        },
+        "xgboost": {
+          "intercept": -0.23785454769880324,
+          "slope": 0.7698648823740649,
+          "eps": 1e-06
+        }
+      }
+    },
+    "exp2_size_n500_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp2_size_n1000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp2_size_n2000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp2_size_n5000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp2_size_n10000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp2_size_n22000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": []
+    },
+    "exp3_robust_n2000_s42": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp3_robust_n2000_s101": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp3_robust_n2000_s202": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp3_robust_n2000_s303": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    },
+    "exp3_robust_n2000_s404": {
+      "present_models": [
+        "logistic_regression",
+        "mlp",
+        "xgboost"
+      ],
+      "missing_models": [
+        "tabpfn_v2"
+      ]
+    }
+  }
+}
