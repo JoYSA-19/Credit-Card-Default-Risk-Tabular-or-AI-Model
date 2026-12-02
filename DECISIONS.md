@@ -120,3 +120,15 @@ Append-only log of key project decisions, rationales, and rejected alternatives.
   - Design `src/evaluation/run_eval.py` and `src/viz/plots.py` to auto-discover available models under `results/predictions/` and log missing models (currently `tabpfn_v2`) in `results/metrics/evaluation_manifest.json` so tables and figures refresh with one command once TabPFN v2 predictions are added.
 - **Rationale:** Matches Van Calster et al. (2019) clinical/risk calibration standards, avoids sklearn regularization shrinkage bias in Platt/calibration slope estimates, and decouples Jonathan's evaluation/visualization pipeline from the pending TabPFN v2 checkpoint access.
 - **Alternatives Rejected:** Quantile-bin ECE (varies bin width across models); penalized logistic regression for Platt/slope (shrinks slope toward zero); hard-failing evaluation when `tabpfn_v2` predictions are absent.
+
+---
+
+### DEC-013: TabPFN v2 Checkpoint Pinning, Batched Inference, and Tracked Evaluation Inputs
+- **Date:** 2026-12-02
+- **Status:** Accepted
+- **Decision:**
+  - Pin `tabpfn==10.3.0` in `requirements.txt` and instantiate `TabPFNClassifier.create_default_for_version(ModelVersion.V2, ...)` (`tabpfn-v2-classifier-finetuned-zk73skhh.ckpt`) with `memory_saving_mode=True` and deterministic `random_state=seed`.
+  - Score validation and test frames in batches of `1,024` rows (`predict_class_one` in `src/models/train.py` and `src/models/predict.py`) to keep GPU/CPU inference memory bounded while preserving the full fitted in-context training set.
+  - Track `data/processed/` (`cleaned.parquet`, `splits.json`, `split_report.json`), all 47 Contract 2 prediction runs under `results/predictions/`, and the CPU-repackaged `results/models/exp1_primary_n2000_s42/tabpfn_v2_model.joblib` (with `TabPFN-v2-LICENSE.txt`) in Git.
+- **Rationale:** Newer `tabpfn` releases can default to v2.5 weights or hit CUDA/CPU memory limits on 6,000-row test batches; pinning `ModelVersion.V2` and batching guarantees reproducible TabPFN v2 behavior, while tracking frozen data and predictions allows anyone cloning the repo to reproduce all metrics, figures, and CPU inference without a GPU or Hugging Face token.
+- **Alternatives Rejected:** Unpinned `tabpfn>=2.0` default checkpoint resolution; single-shot 6,000-row inference; keeping predictions gitignored (blocks offline CPU evaluation verification).

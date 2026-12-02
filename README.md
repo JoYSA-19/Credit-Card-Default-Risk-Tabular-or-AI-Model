@@ -122,7 +122,7 @@ After ingestion, run:
 
 Preparation reads the workbook inside the preserved original ZIP and verifies both against the ingestion manifest. It leaves any separately opened or edited Excel copy untouched. It drops `ID`, assigns stable source-order `row_id` values `0..29999`, renames the target, recodes `EDUCATION` `{0,5,6}->4` and `MARRIAGE` `0->3`, and preserves all other values and all 30,000 rows. Every output column is `int64`. Encoding/scaling must still be fitted on training data inside each model run.
 
-Outputs under `data/processed/` (gitignored):
+Outputs under `data/processed/` (tracked benchmark artifacts):
 
 - `cleaned.parquet`: `row_id`, the 23 predictors, and `default_payment_next_month`.
 - `splits.json`: `val_idx`, `test_idx`, `pool_idx`, `primary_train_idx`, `nested_train_idx` keyed by size strings, and `robustness_train_idx` keyed by seed strings. Metadata records the configuration, algorithm, and source/parquet checksums.
@@ -243,21 +243,21 @@ The evaluation command records coverage in `results/metrics/evaluation_manifest.
 Credit-Card-Default-Risk-Tabular-or-AI-Model/
 ├── README.md                  # Project overview, setup, team roles
 ├── PLAN.md                    # Roadmap, teammate handoff contracts, experiment matrix
-├── DECISIONS.md               # Methodological & data decision log (DEC-001..DEC-012)
+├── DECISIONS.md               # Methodological & data decision log (DEC-001..DEC-013)
 ├── EXPERIMENTS.md             # Standardized run log & results tables
 ├── requirements.txt           # Python dependencies
 ├── configs/
 │   └── experiments.yaml       # Single source of truth for splits, models, and eval config
 ├── data/
 │   ├── raw/                   # Raw UCI download (gitignored)
-│   └── processed/             # Cleaned parquet + frozen split indices (gitignored)
+│   └── processed/             # Cleaned parquet + frozen split indices (tracked)
 ├── src/
 │   ├── data/                  # Ingestion, cleaning, stratified split generation
 │   ├── models/                # LR, MLP, XGBoost, TabPFN v2 runners & CLI
 │   ├── evaluation/            # Discrimination, calibration, Platt/Isotonic, subgroups, EL
 │   └── viz/                   # Reliability diagrams, learning curves, subgroup plots
 └── results/
-    ├── predictions/           # Per-run val/test probability parquets & metadata (gitignored)
+    ├── predictions/           # Per-run val/test probability parquets & metadata (tracked)
     ├── metrics/               # Aggregated CSV/JSON metric tables (tracked)
     └── figures/               # Publication-ready PNG/PDF charts for slides (tracked)
 ```
