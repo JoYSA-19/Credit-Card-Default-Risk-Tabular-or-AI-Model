@@ -40,6 +40,8 @@ results/models/exp1_primary_n2000_s42/*
 !results/models/exp1_primary_n2000_s42/logistic_regression_model.joblib
 !results/models/exp1_primary_n2000_s42/mlp_model.joblib
 !results/models/exp1_primary_n2000_s42/xgboost_model.ubj
+!results/models/exp1_primary_n2000_s42/tabpfn_v2_model.joblib
+!results/models/exp1_primary_n2000_s42/TabPFN-v2-LICENSE.txt
 *.pt
 *.ckpt
 *.safetensors

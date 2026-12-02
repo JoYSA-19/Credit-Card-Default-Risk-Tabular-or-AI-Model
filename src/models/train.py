@@ -245,6 +245,22 @@ def load_model_artifact(model_name: str, artifact_path: Path) -> Any:
     return joblib.load(artifact_path)
 
 
+def predict_class_one(model: Any, model_name: str, features: pd.DataFrame) -> Any:
+    if model_name != "tabpfn_v2":
+        return model.predict_proba(features)[:, 1]
+
+    import numpy as np
+
+    # Bound inference memory while retaining the full fitted training context.
+    batch_size = 1024
+    if features.empty:
+        return np.empty(0, dtype=float)
+    return np.concatenate([
+        model.predict_proba(features.iloc[start : start + batch_size])[:, 1]
+        for start in range(0, len(features), batch_size)
+    ])
+
+
 def _artifact_reference(artifact_path: Path) -> str:
     try:
         return artifact_path.resolve().relative_to(REPO_ROOT).as_posix()
@@ -347,21 +363,8 @@ def run_one(
     train_time = time.perf_counter() - start
 
     start = time.perf_counter()
-    if model_name == "tabpfn_v2":
-        import numpy as np
-
-        # Bound inference memory without changing the fitted training context.
-        batch_size = 1024
-        val_prob, test_prob = (
-            np.concatenate([
-                model.predict_proba(features.iloc[start : start + batch_size])[:, 1]
-                for start in range(0, len(features), batch_size)
-            ])
-            for features in (x_val, x_test)
-        )
-    else:
-        val_prob = model.predict_proba(x_val)[:, 1]
-        test_prob = model.predict_proba(x_test)[:, 1]
+    val_prob = predict_class_one(model, model_name, x_val)
+    test_prob = predict_class_one(model, model_name, x_test)
     predict_time = time.perf_counter() - start
 
     if (

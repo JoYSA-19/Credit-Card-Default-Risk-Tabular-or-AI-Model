@@ -6,13 +6,14 @@ import pandas as pd
 import yaml
 
 from src.data.ingest import FEATURE_COLUMNS, REPO_ROOT
-from src.models.train import PRIMARY_EXP_ID, load_model_artifact
+from src.models.train import PRIMARY_EXP_ID, load_model_artifact, predict_class_one
 
 
-BASELINE_ARTIFACTS = {
+MODEL_ARTIFACTS = {
     "logistic_regression": "logistic_regression_model.joblib",
     "mlp": "mlp_model.joblib",
     "xgboost": "xgboost_model.ubj",
+    "tabpfn_v2": "tabpfn_v2_model.joblib",
 }
 
 
@@ -30,5 +31,6 @@ def predict_default_probability(
     features = features.astype("int64")
     features["EDUCATION"] = features["EDUCATION"].replace(rules["education_collapse"])
     features["MARRIAGE"] = features["MARRIAGE"].replace(rules["marriage_collapse"])
-    model = load_model_artifact(model_name, model_dir / BASELINE_ARTIFACTS[model_name])
-    return pd.Series(model.predict_proba(features)[:, 1], index=rows.index, name="y_prob_raw")
+    model = load_model_artifact(model_name, model_dir / MODEL_ARTIFACTS[model_name])
+    probabilities = predict_class_one(model, model_name, features)
+    return pd.Series(probabilities, index=rows.index, name="y_prob_raw")

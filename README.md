@@ -146,25 +146,33 @@ X_train = train.drop(columns="default_payment_next_month")
 y_train = train["default_payment_next_month"]
 ```
 
-### Use the trained baseline models
+### Use the fitted models on new data
 
-The primary experiment (`exp1_primary_n2000_s42`) includes fitted Logistic Regression, MLP, and XGBoost artifacts under `results/models/exp1_primary_n2000_s42/`. They use the frozen 2,000-row training split, seed 42, and the recorded primary-experiment hyperparameters. Inference runs on CPU and does not require the training dataset or a training run.
+**Built with PriorLabs-TabPFN**
 
-Use Python 3.12 and install the versions used to verify the saved models:
+The primary experiment (`exp1_primary_n2000_s42`) includes fitted Logistic Regression, MLP, XGBoost, and TabPFN v2 artifacts under `results/models/exp1_primary_n2000_s42/`. All use the frozen 2,000-row training split and seed 42. The [TabPFN v2 artifact](results/models/exp1_primary_n2000_s42/tabpfn_v2_model.joblib) repackages the fitted CUDA estimator for CPU and includes the pretrained weights and fitted training context. It uses Prior Labs' `tabpfn-v2-classifier-finetuned-zk73skhh.ckpt` under the [Prior Labs License](results/models/exp1_primary_n2000_s42/TabPFN-v2-LICENSE.txt).
+
+Use Python 3.12. Install the dependencies for TabPFN v2 inference, then run the example from the repository root. CPU inference uses the bundled artifact and needs no Hugging Face token or checkpoint download.
+
+```bash
+python -m pip install tabpfn==10.3.0 torch==2.15.0 scikit-learn==1.9.1 joblib==1.6.0 PyYAML==6.0.4
+```
+
+For the three baseline models, use the following environment.
 
 ```bash
 python -m pip install numpy==2.5.5 scipy==1.18.1 pandas==3.0.1 scikit-learn==1.9.1 joblib==1.6.0 xgboost==3.4.1 PyYAML==6.0.4
 ```
 
-From the repository root, load a CSV containing the 23 UCI feature columns. The helper selects the columns in training order and applies the category remapping from `configs/experiments.yaml`. The LR and MLP artifacts include their fitted scaling and one-hot encoding. XGBoost uses the cleaned integer features directly. `ID` and label columns are optional and ignored.
+Provide a CSV containing the [23 UCI features](src/data/ingest.py), from `LIMIT_BAL` through `PAY_AMT6`. The helper selects them in training order and applies the category remapping from `configs/experiments.yaml`. The LR and MLP artifacts include their fitted scaling and one-hot encoding. XGBoost and TabPFN v2 use the cleaned integer features. Extra columns such as `ID` and the target are ignored.
 
 ```python
 import pandas as pd
 from src.models.predict import predict_default_probability
 
 rows = pd.read_csv("new_customers.csv")
-for model in ("logistic_regression", "mlp", "xgboost"):
-    print(model, predict_default_probability(rows, model).to_list())
+scores = predict_default_probability(rows, "tabpfn_v2")
+rows.assign(prob_default_next_month=scores).to_csv("scored_customers.csv", index=False)
 ```
 
 Each score is the raw predicted probability of default next month (class `1`), in input row order. Load joblib artifacts only from a trusted checkout.
