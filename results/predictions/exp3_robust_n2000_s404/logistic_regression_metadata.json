@@ -1,0 +1,14 @@
+{
+  "exp_id": "exp3_robust_n2000_s404",
+  "model": "logistic_regression",
+  "n_train": 2000,
+  "seed": 404,
+  "device": "cpu",
+  "train_time_sec": 0.069463,
+  "predict_time_sec": 0.008932,
+  "hyperparams": {
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "random_state": 404
+  }
+}

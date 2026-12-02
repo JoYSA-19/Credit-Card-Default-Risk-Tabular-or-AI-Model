@@ -1,0 +1,17 @@
+{
+  "exp_id": "exp2_size_n5000_s42",
+  "model": "tabpfn_v2",
+  "n_train": 5000,
+  "seed": 42,
+  "device": "cuda",
+  "train_time_sec": 0.408082,
+  "predict_time_sec": 151.906499,
+  "hyperparams": {
+    "ignore_pretraining_limits": false,
+    "random_state": 42,
+    "memory_saving_mode": true,
+    "model_version": "v2"
+  },
+  "model_artifact": "results/models/exp2_size_n5000_s42/tabpfn_v2_model.joblib",
+  "model_format": "joblib"
+}

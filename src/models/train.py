@@ -187,11 +187,18 @@ def build_model(
     if model_name == "tabpfn_v2":
         _require_package("tabpfn")
         from tabpfn import TabPFNClassifier
+        from tabpfn.constants import ModelVersion
 
-        hyperparams = {"ignore_pretraining_limits": False}
+        hyperparams = {
+            "ignore_pretraining_limits": False,
+            "random_state": seed,
+            "memory_saving_mode": True,
+        }
         hyperparams.update(hyperparam_overrides or {})
-        model = TabPFNClassifier(device=device, **hyperparams)
-        return model, hyperparams
+        model = TabPFNClassifier.create_default_for_version(
+            ModelVersion.V2, device=device, **hyperparams
+        )
+        return model, {**hyperparams, "model_version": "v2"}
 
     raise ValueError(f"Unknown model: {model_name}")
 
@@ -340,8 +347,21 @@ def run_one(
     train_time = time.perf_counter() - start
 
     start = time.perf_counter()
-    val_prob = model.predict_proba(x_val)[:, 1]
-    test_prob = model.predict_proba(x_test)[:, 1]
+    if model_name == "tabpfn_v2":
+        import numpy as np
+
+        # Bound inference memory without changing the fitted training context.
+        batch_size = 1024
+        val_prob, test_prob = (
+            np.concatenate([
+                model.predict_proba(features.iloc[start : start + batch_size])[:, 1]
+                for start in range(0, len(features), batch_size)
+            ])
+            for features in (x_val, x_test)
+        )
+    else:
+        val_prob = model.predict_proba(x_val)[:, 1]
+        test_prob = model.predict_proba(x_test)[:, 1]
     predict_time = time.perf_counter() - start
 
     if (

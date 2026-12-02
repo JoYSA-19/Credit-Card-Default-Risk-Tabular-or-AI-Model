@@ -27,10 +27,11 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/cleaned.parquet
+!data/processed/splits.json
+!data/processed/split_report.json
 
-# Large model prediction dumps (keep directory placeholder; track metrics & figures)
-results/predictions/*
-!results/predictions/.gitkeep
+# Benchmark predictions are evaluation inputs.
 
 # Optional local model caches
 results/models/*

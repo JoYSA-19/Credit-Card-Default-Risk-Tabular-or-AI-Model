@@ -104,17 +104,17 @@ Dedicate an explicit section in the final presentation and analysis to **Tabular
 - [x] `[Jiayi]` Download UCI Default of Credit Card Clients dataset (`id=350`) to `data/raw/`.
 - [x] `[Jiayi]` Implement `src/data/` cleaning + stratified split generator producing `cleaned.parquet` and `splits.json`; verify zero index overlap and class ratios within one-row rounding tolerance (see `data/processed/split_report.json`).
 - [x] `[Max]` Implement `src/models/` unified runner & zero-leakage preprocessing pipelines (OHE + `StandardScaler` fit on train only for LR/MLP; native/clean features for XGBoost & TabPFN v2).
-- [ ] `[Max]` Run end-to-end smoke test on `exp1_primary_n2000_s42` for LR, MLP, XGBoost, and TabPFN v2 (GPU) and emit Contract 2 artifacts. *(LR/MLP/XGBoost predictions generated; TabPFN pending license acceptance/checkpoint access.)*
+- [x] `[Max]` Run end-to-end smoke test on `exp1_primary_n2000_s42` for LR, MLP, XGBoost, and TabPFN v2 (GPU) and emit Contract 2 artifacts.
 - [x] `[Jonathan]` Build `src/evaluation/` metric, Platt/Isotonic recalibration, subgroup, and EL scripts against LR/baseline Contract 2 outputs.
 
 ### Week 2 — Core Evaluation & Financial Analysis
-- [x] `[Max]` Tune XGBoost and MLP on `val` (`exp1_primary_n2000_s42`) and finalize primary predictions for the available supervised models. *(TabPFN remains pending license acceptance/checkpoint access.)*
-- [x] `[Jonathan]` Compute Exp 1 raw vs. Platt-recalibrated metrics (AUROC, PR-AUC, Brier, ECE, Slope/Intercept, `E/O`). *(Complete for LR, MLP, and XGBoost; auto-refreshes once TabPFN v2 predictions are added.)*
-- [x] `[Jonathan]` Run binary & 3-tier delinquency subgroup evaluation and illustrative EL analysis. *(Complete for LR, MLP, and XGBoost across `BILL_AMT1` and `LIMIT_BAL`.)*
-- [x] `[Jonathan]` Generate publication-ready reliability diagrams and subgroup calibration/EL figures in `results/figures/`; populate `EXPERIMENTS.md`. *(Complete for LR, MLP, and XGBoost; `tabpfn_v2` rows marked Pending.)*
+- [x] `[Max]` Tune XGBoost and MLP on `val` (`exp1_primary_n2000_s42`) and finalize primary predictions for the available supervised models.
+- [x] `[Jonathan]` Compute Exp 1 raw vs. Platt-recalibrated metrics (AUROC, PR-AUC, Brier, ECE, Slope/Intercept, `E/O`).
+- [x] `[Jonathan]` Run binary & 3-tier delinquency subgroup evaluation and illustrative EL analysis.
+- [x] `[Jonathan]` Generate publication-ready reliability diagrams and subgroup calibration/EL figures in `results/figures/`; populate `EXPERIMENTS.md`.
 
 ### Week 3 — Sensitivity, Robustness & Presentation
-- [ ] `[Max]` Run Exp 2 training-size sensitivity (`500, 1000, 2000, 5000, 10000`, plus `22000` for LR/MLP/XGBoost) and Exp 3 5-seed robustness (`n = 2,000`). *(LR/MLP/XGBoost complete on CPU; TabPFN pending license acceptance/checkpoint access.)*
-- [x] `[Jonathan]` Aggregate Exp 2 learning-curve plots and Exp 3 mean ± std summary tables into `results/` and `EXPERIMENTS.md`. *(Complete for LR, MLP, and XGBoost; ready for one-command refresh after TabPFN v2.)*
+- [x] `[Max]` Run Exp 2 training-size sensitivity (`500, 1000, 2000, 5000, 10000`, plus `22000` for LR/MLP/XGBoost) and Exp 3 5-seed robustness (`n = 2,000`).
+- [x] `[Jonathan]` Aggregate Exp 2 learning-curve plots and Exp 3 mean ± std summary tables into `results/` and `EXPERIMENTS.md`.
 - [ ] `[All]` Interpret calibration vs. discrimination tradeoffs, subgroup EL errors, and TabPFN v2 vs. Finance LLM takeaways.
 - [ ] `[All]` Draft and rehearse final presentation slides.

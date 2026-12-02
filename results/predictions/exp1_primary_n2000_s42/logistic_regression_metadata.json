@@ -1,0 +1,14 @@
+{
+  "exp_id": "exp1_primary_n2000_s42",
+  "model": "logistic_regression",
+  "n_train": 2000,
+  "seed": 42,
+  "device": "cpu",
+  "train_time_sec": 0.064052,
+  "predict_time_sec": 0.008537,
+  "hyperparams": {
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "random_state": 42
+  }
+}

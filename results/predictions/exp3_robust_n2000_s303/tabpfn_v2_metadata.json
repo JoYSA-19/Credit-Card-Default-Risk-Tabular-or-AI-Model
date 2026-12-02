@@ -1,0 +1,17 @@
+{
+  "exp_id": "exp3_robust_n2000_s303",
+  "model": "tabpfn_v2",
+  "n_train": 2000,
+  "seed": 303,
+  "device": "cuda",
+  "train_time_sec": 0.265065,
+  "predict_time_sec": 54.917613,
+  "hyperparams": {
+    "ignore_pretraining_limits": false,
+    "random_state": 303,
+    "memory_saving_mode": true,
+    "model_version": "v2"
+  },
+  "model_artifact": "results/models/exp3_robust_n2000_s303/tabpfn_v2_model.joblib",
+  "model_format": "joblib"
+}

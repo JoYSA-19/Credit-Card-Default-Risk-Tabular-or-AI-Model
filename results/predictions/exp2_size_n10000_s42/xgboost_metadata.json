@@ -1,0 +1,20 @@
+{
+  "exp_id": "exp2_size_n10000_s42",
+  "model": "xgboost",
+  "n_train": 10000,
+  "seed": 42,
+  "device": "cpu",
+  "train_time_sec": 0.328679,
+  "predict_time_sec": 0.010557,
+  "hyperparams": {
+    "n_estimators": 300,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "random_state": 42,
+    "n_jobs": -1
+  }
+}

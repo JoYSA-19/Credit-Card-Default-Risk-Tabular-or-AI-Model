@@ -1,0 +1,118 @@
+{
+  "full_data_default_rate": 0.2212,
+  "overlap_counts": {
+    "val_test": 0,
+    "val_pool": 0,
+    "test_pool": 0
+  },
+  "all_training_subsets_exclude_val_and_test": true,
+  "nested_subsets_verified": true,
+  "ratio_tolerance": "At most one borrower from each parent partition's ideal class count.",
+  "partitions": {
+    "val": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "test": {
+      "n_rows": 6000,
+      "n_default": 1327,
+      "n_nondefault": 4673,
+      "default_rate": 0.22116666666666668,
+      "absolute_rate_difference_from_full_data": 3.333333333332966e-05
+    },
+    "pool": {
+      "n_rows": 22000,
+      "n_default": 4867,
+      "n_nondefault": 17133,
+      "default_rate": 0.22122727272727272,
+      "absolute_rate_difference_from_full_data": 2.727272727270913e-05
+    },
+    "primary_train": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "nested_500": {
+      "n_rows": 500,
+      "n_default": 111,
+      "n_nondefault": 389,
+      "default_rate": 0.222,
+      "absolute_rate_difference_from_full_data": 0.0007999999999999952
+    },
+    "nested_1000": {
+      "n_rows": 1000,
+      "n_default": 221,
+      "n_nondefault": 779,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "nested_2000": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "nested_5000": {
+      "n_rows": 5000,
+      "n_default": 1106,
+      "n_nondefault": 3894,
+      "default_rate": 0.2212,
+      "absolute_rate_difference_from_full_data": 0.0
+    },
+    "nested_10000": {
+      "n_rows": 10000,
+      "n_default": 2212,
+      "n_nondefault": 7788,
+      "default_rate": 0.2212,
+      "absolute_rate_difference_from_full_data": 0.0
+    },
+    "nested_22000": {
+      "n_rows": 22000,
+      "n_default": 4867,
+      "n_nondefault": 17133,
+      "default_rate": 0.22122727272727272,
+      "absolute_rate_difference_from_full_data": 2.727272727270913e-05
+    },
+    "robustness_42": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "robustness_101": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "robustness_202": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "robustness_303": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    },
+    "robustness_404": {
+      "n_rows": 2000,
+      "n_default": 442,
+      "n_nondefault": 1558,
+      "default_rate": 0.221,
+      "absolute_rate_difference_from_full_data": 0.00020000000000000573
+    }
+  }
+}

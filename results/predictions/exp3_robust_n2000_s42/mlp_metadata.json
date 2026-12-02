@@ -1,0 +1,24 @@
+{
+  "exp_id": "exp3_robust_n2000_s42",
+  "model": "mlp",
+  "n_train": 2000,
+  "seed": 42,
+  "device": "cpu",
+  "train_time_sec": 0.46762,
+  "predict_time_sec": 0.013883,
+  "hyperparams": {
+    "hidden_layer_sizes": [
+      100,
+      50
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.001,
+    "batch_size": 64,
+    "learning_rate_init": 0.001,
+    "max_iter": 300,
+    "early_stopping": true,
+    "validation_fraction": 0.1,
+    "random_state": 42
+  }
+}

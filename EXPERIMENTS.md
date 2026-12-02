@@ -31,8 +31,8 @@ Source: [`results/metrics/exp1_overall_metrics.csv`](results/metrics/exp1_overal
 | XGBoost | Raw | 0.7449 | 0.5119 | 0.1425 | 0.0346 | 0.761 | +0.019 | 0.989 |
 | XGBoost | + Platt (val) | 0.7449 | 0.5119 | 0.1417 | 0.0206 | 0.989 | +0.005 | 0.997 |
 | XGBoost | + Isotonic (val) | 0.7409 | 0.4874 | 0.1423 | 0.0198 | 0.790 | -0.004 | 1.002 |
-| TabPFN v2 | Raw | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
-| TabPFN v2 | + Platt (val) | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
+| TabPFN v2 | Raw | 0.7575 | 0.5247 | 0.1396 | 0.0276 | 0.800 | +0.058 | 0.967 |
+| TabPFN v2 | + Platt (val) | 0.7575 | 0.5247 | 0.1393 | 0.0184 | 1.013 | +0.007 | 0.996 |
 
 ### 1B. Binary Delinquency Subgroup Analysis & Illustrative Expected Loss (`LGD = 0.80`, `EAD = max(BILL_AMT1, 0)`)
 
@@ -52,8 +52,8 @@ Source: [`results/metrics/exp1_subgroups_binary.csv`](results/metrics/exp1_subgr
 | XGBoost | Raw | `PAY_0 <= 0` (Not Delinq.) | 4,641 | 0.1383 | 0.1380 | 0.998 | 0.1200 | 24,912,422 | 23,803,829 | +4.66% |
 | XGBoost | + Platt (val) | `PAY_0 >= 1` (Delinquent) | 1,359 | 0.5040 | 0.4452 | 0.883 | 0.2204 | 23,487,976 | 28,606,116 | -17.89% |
 | XGBoost | + Platt (val) | `PAY_0 <= 0` (Not Delinq.) | 4,641 | 0.1383 | 0.1547 | 1.118 | 0.1186 | 28,961,193 | 23,803,829 | +21.67% |
-| TabPFN v2 | Raw | `PAY_0 >= 1` (Delinquent) | 1,359 | 0.5040 | *Pending* | *Pending* | *Pending* | *Pending* | 28,606,116 | *Pending* |
-| TabPFN v2 | Raw | `PAY_0 <= 0` (Not Delinq.) | 4,641 | 0.1383 | *Pending* | *Pending* | *Pending* | *Pending* | 23,803,829 | *Pending* |
+| TabPFN v2 | Raw | `PAY_0 >= 1` (Delinquent) | 1,359 | 0.5040 | 0.5067 | 1.005 | 0.2157 | 26,929,642 | 28,606,116 | -5.86% |
+| TabPFN v2 | Raw | `PAY_0 <= 0` (Not Delinq.) | 4,641 | 0.1383 | 0.1280 | 0.925 | 0.1173 | 19,906,735 | 23,803,829 | -16.37% |
 
 ### 1C. 3-Tier Delinquency Subgroups & Portfolio Expected Loss (`LGD = 0.80`)
 
@@ -92,11 +92,11 @@ Source: [`results/metrics/exp2_size_sensitivity.csv`](results/metrics/exp2_size_
 
 | `n_train` | LR AUROC / Brier | MLP AUROC / Brier | XGBoost AUROC / Brier | TabPFN v2 AUROC / Brier | Notes |
 | :---: | :---: | :---: | :---: | :---: | :--- |
-| `500` | 0.7026 / 0.1507 | 0.6487 / 0.1678 | 0.7215 / 0.1551 | *Pending* | Low-data regime |
-| `1,000` | 0.7158 / 0.1483 | 0.6889 / 0.1548 | 0.7454 / 0.1441 | *Pending* | |
-| `2,000` | 0.7136 / 0.1476 | 0.7371 / 0.1463 | 0.7449 / 0.1425 | *Pending* | Primary experiment |
-| `5,000` | 0.7219 / 0.1452 | 0.7533 / 0.1419 | 0.7660 / 0.1363 | *Pending* | |
-| `10,000` | 0.7237 / 0.1449 | 0.7533 / 0.1405 | 0.7717 / 0.1354 | *Pending* | Max TabPFN v2 context |
+| `500` | 0.7026 / 0.1507 | 0.6487 / 0.1678 | 0.7215 / 0.1551 | 0.7397 / 0.1488 | Low-data regime |
+| `1,000` | 0.7158 / 0.1483 | 0.6889 / 0.1548 | 0.7454 / 0.1441 | 0.7542 / 0.1410 |  |
+| `2,000` | 0.7136 / 0.1476 | 0.7371 / 0.1463 | 0.7449 / 0.1425 | 0.7575 / 0.1396 | Primary experiment |
+| `5,000` | 0.7219 / 0.1452 | 0.7533 / 0.1419 | 0.7660 / 0.1363 | 0.7675 / 0.1373 |  |
+| `10,000` | 0.7237 / 0.1449 | 0.7533 / 0.1405 | 0.7717 / 0.1354 | 0.7718 / 0.1362 | Max TabPFN v2 context |
 | `22,000` | 0.7251 / 0.1448 | 0.7750 / 0.1369 | 0.7748 / 0.1347 | *N/A (10k cap)* | Full-pool supervised ceiling |
 
 ---
@@ -113,8 +113,8 @@ Source: [`results/metrics/exp3_robustness_summary.csv`](results/metrics/exp3_rob
 | MLP (Yeh & Lien) | + Platt (val) | 0.7352 ± 0.0117 | 0.4940 ± 0.0130 | 0.1445 ± 0.0025 | 0.0316 ± 0.0065 | 0.998 ± 0.004 |
 | XGBoost | Raw | 0.7536 ± 0.0077 | 0.5213 ± 0.0132 | 0.1399 ± 0.0022 | 0.0257 ± 0.0054 | 0.982 ± 0.007 |
 | XGBoost | + Platt (val) | 0.7536 ± 0.0077 | 0.5213 ± 0.0132 | 0.1396 ± 0.0019 | 0.0204 ± 0.0044 | 0.995 ± 0.006 |
-| TabPFN v2 | Raw | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
-| TabPFN v2 | + Platt (val) | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
+| TabPFN v2 | Raw | 0.7627 ± 0.0040 | 0.5286 ± 0.0082 | 0.1380 ± 0.0012 | 0.0267 ± 0.0043 | 0.934 ± 0.022 |
+| TabPFN v2 | + Platt (val) | 0.7627 ± 0.0040 | 0.5286 ± 0.0082 | 0.1375 ± 0.0013 | 0.0154 ± 0.0025 | 0.993 ± 0.005 |
 
 ---
 
@@ -127,3 +127,6 @@ Source: [`results/metrics/exp3_robustness_summary.csv`](results/metrics/exp3_rob
 | 2026-11-30 | `exp2_size_*_s42` | Max | Partial | LR, MLP, and XGBoost artifacts generated for `n = 500, 1000, 2000, 5000, 10000, 22000`; TabPFN v2 awaits license/checkpoint access for `n <= 10000`. |
 | 2026-11-30 | `exp3_robust_n2000_s*` | Max | Partial | LR, MLP, and XGBoost artifacts generated for seeds `42, 101, 202, 303, 404`; TabPFN v2 awaits license/checkpoint access. |
 | 2026-12-01 | `eval-and-viz-baselines` | Jonathan | Partial (LR/MLP/XGBoost Done) | Built `src/evaluation/` & `src/viz/plots.py`, generated all 8 metric CSVs + `evaluation_manifest.json` + 5 figures (`results/figures/*.png`) for LR, MLP, and XGBoost across Exp 1–3. Key findings: (1) XGBoost leads at `n=2,000` (AUROC `0.7449`, Brier `0.1425`) and Platt improves MLP/XGBoost global calibration (`ECE` `0.0391 -> 0.0288` for MLP; `0.0346 -> 0.0206` for XGBoost); (2) global Platt scaling masks opposing subgroup EL errors (`-17.89%` under-prediction on `PAY_0 >= 1` vs `+21.67%` over-prediction on `PAY_0 <= 0` for XGBoost+Platt despite `+0.07%` net portfolio EL error); (3) MLP catches up to XGBoost AUROC (`0.7750` vs `0.7748`) only at `n=22,000`. Ready for one-command refresh once `tabpfn_v2` predictions arrive. |
+| 2026-12-01 | `exp1_primary_n2000_s42` | Max | Predictions complete | TabPFN v2 ran on the RTX 3060 using TabPFN 10.3.0 and the `tabpfn-v2-classifier-finetuned-zk73skhh.ckpt` checkpoint. Batched inference produced 2,000 validation and 6,000 test predictions with the same row IDs and labels as the baselines. |
+| 2026-12-01 | `exp3_robust_n2000_s*` | Max | Predictions complete | TabPFN v2 completed all five seeds on CUDA. Raw test AUROC was `0.7627 ± 0.0040` and Brier score was `0.1380 ± 0.0012` (mean ± sample standard deviation). |
+| 2026-12-01 | `exp2_size_*_s42` | Max | Predictions complete | TabPFN v2 completed all five planned training sizes on CUDA. At 10,000 training rows, raw test AUROC was `0.7718` and Brier score was `0.1362`. All 11 TabPFN v2 runs passed prediction format, row alignment, label, and probability checks. |

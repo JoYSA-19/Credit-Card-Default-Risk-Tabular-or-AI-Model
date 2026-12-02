@@ -1,0 +1,95 @@
+{
+  "exp_id": "exp1_primary_n2000_s42",
+  "model": "xgboost",
+  "n_train": 2000,
+  "seed": 42,
+  "device": "cpu",
+  "train_time_sec": 0.132873,
+  "predict_time_sec": 0.009722,
+  "hyperparams": {
+    "n_estimators": 300,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "tuning": {
+    "selection_metric": "validation_auroc",
+    "best_validation_auroc": 0.7465947176737783,
+    "trials": [
+      {
+        "hyperparams": {
+          "n_estimators": 300,
+          "max_depth": 3,
+          "learning_rate": 0.03
+        },
+        "validation_auroc": 0.7465947176737783
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 300,
+          "max_depth": 3,
+          "learning_rate": 0.05
+        },
+        "validation_auroc": 0.7330353045730982
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 300,
+          "max_depth": 4,
+          "learning_rate": 0.03
+        },
+        "validation_auroc": 0.742511283174275
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 300,
+          "max_depth": 4,
+          "learning_rate": 0.05
+        },
+        "validation_auroc": 0.7347423021741529
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 500,
+          "max_depth": 3,
+          "learning_rate": 0.03
+        },
+        "validation_auroc": 0.7380423039167282
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 500,
+          "max_depth": 3,
+          "learning_rate": 0.05
+        },
+        "validation_auroc": 0.7234729232860321
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 500,
+          "max_depth": 4,
+          "learning_rate": 0.03
+        },
+        "validation_auroc": 0.7335268559877788
+      },
+      {
+        "hyperparams": {
+          "n_estimators": 500,
+          "max_depth": 4,
+          "learning_rate": 0.05
+        },
+        "validation_auroc": 0.7263227597743946
+      }
+    ],
+    "selected_overrides": {
+      "n_estimators": 300,
+      "max_depth": 3,
+      "learning_rate": 0.03
+    }
+  }
+}

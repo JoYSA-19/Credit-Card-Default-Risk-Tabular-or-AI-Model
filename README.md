@@ -54,7 +54,7 @@ The commands below call the virtual environment's Python directly, so activation
 ### GPU & TabPFN v2 Note (Max's Environment)
 
 - On CUDA machines, install the CUDA-matched `torch` wheel before or alongside `requirements.txt`.
-- Ensure network/HuggingFace access is configured so `tabpfn` can download the pretrained TabPFN v2 checkpoint on first run.
+- The training runner explicitly selects the [TabPFN v2 classifier checkpoint](https://huggingface.co/Prior-Labs/TabPFN-v2-clf). It downloads the checkpoint on first use and scores evaluation rows in batches of up to 1,024.
 - All experiment defaults (splits, seeds, preprocessing rules, subgroup definitions, and EL parameters) are centralized in [`configs/experiments.yaml`](configs/experiments.yaml).
 
 ### Data ingestion (Jiayi)
@@ -182,7 +182,7 @@ After the processed data artifacts exist, run models separately for an experimen
 .venv/Scripts/python.exe -m src.models.train --exp-id exp1_primary_n2000_s42 --model tabpfn_v2 --device cuda
 ```
 
-For a no-GPU machine, omit `--device cuda` and the runner will select CPU automatically. On the primary experiment, MLP and XGBoost are tuned on validation AUROC; later size/robustness runs reuse those selected hyperparameters. TabPFN v2 supports at most `n_train=10000`; its checkpoint also requires one-time Prior Labs license acceptance before inference.
+The runner selects CUDA when available and CPU otherwise. Use CUDA for the primary TabPFN v2 experiment because the package defaults to a 1,000-row CPU limit. The benchmark uses up to 10,000 training rows for TabPFN v2. On the primary experiment, MLP and XGBoost are tuned on validation AUROC. Later size and robustness runs reuse those hyperparameters.
 
 Exp 2 uses `exp2_size_n<N>_s42` for each configured training size; Exp 3 uses `exp3_robust_n2000_s<SEED>` for each configured robustness seed. At `n_train=22000`, run only LR, MLP, and XGBoost.
 
@@ -194,7 +194,17 @@ Each run writes Contract 2 files under `results/predictions/<exp_id>/`:
 
 ### Evaluation and visualization (Jonathan)
 
-Once Contract 2 prediction files exist under `results/predictions/` for at least the primary experiment (`exp1_primary_n2000_s42`), run the evaluation and plotting pipeline from the repository root:
+The repository includes the cleaned data, frozen splits, and saved validation and test predictions for all 47 planned model runs. You can evaluate all four models on CPU from a fresh clone using these commands at the repository root.
+
+```bash
+python -m pip install numpy pandas pyarrow scikit-learn pyyaml matplotlib seaborn
+python -m src.evaluation.run_eval
+python -m src.viz.plots
+```
+
+The input dataset is I-Cheng Yeh (2009), [Default of Credit Card Clients](https://doi.org/10.24432/C55S3H), UCI Machine Learning Repository, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The processed copy normalizes the column names and the education and marital-status codes described in [DECISIONS.md](DECISIONS.md).
+
+With the project virtual environment already set up, use the corresponding Python executable.
 
 **Windows (PowerShell):**
 
@@ -212,7 +222,7 @@ Once Contract 2 prediction files exist under `results/predictions/` for at least
 .venv/bin/python -m pytest tests -q
 ```
 
-Both commands auto-detect every available model (`logistic_regression`, `mlp`, `xgboost`, `tabpfn_v2`) across Exp 1, Exp 2, and Exp 3 and record coverage in `results/metrics/evaluation_manifest.json`. When `tabpfn_v2` predictions are added later, re-running those two commands refreshes all CSVs in `results/metrics/` and all 300-DPI PNG figures in `results/figures/`:
+The evaluation command records coverage in `results/metrics/evaluation_manifest.json`. The two commands refresh the CSVs and 300-DPI figures below.
 
 - `results/metrics/`: `exp1_overall_metrics.csv`, `exp1_reliability_bins.csv`, `exp1_subgroups_binary.csv`, `exp1_subgroups_three_tier.csv`, `exp1_portfolio_el.csv`, `exp2_size_sensitivity.csv`, `exp3_robustness_runs.csv`, `exp3_robustness_summary.csv`, `evaluation_manifest.json`.
 - `results/figures/`: `exp1_reliability_diagrams.png`, `exp1_metrics_comparison.png`, `exp1_subgroup_calibration_el.png`, `exp2_learning_curves.png`, `exp3_robustness.png`.

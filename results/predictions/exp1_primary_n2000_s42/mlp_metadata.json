@@ -1,0 +1,76 @@
+{
+  "exp_id": "exp1_primary_n2000_s42",
+  "model": "mlp",
+  "n_train": 2000,
+  "seed": 42,
+  "device": "cpu",
+  "train_time_sec": 0.336207,
+  "predict_time_sec": 0.015088,
+  "hyperparams": {
+    "hidden_layer_sizes": [
+      100,
+      50
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.001,
+    "batch_size": 64,
+    "learning_rate_init": 0.001,
+    "max_iter": 300,
+    "early_stopping": true,
+    "validation_fraction": 0.1,
+    "random_state": 42
+  },
+  "tuning": {
+    "selection_metric": "validation_auroc",
+    "best_validation_auroc": 0.7275527274205822,
+    "trials": [
+      {
+        "hyperparams": {
+          "hidden_layer_sizes": [
+            64
+          ],
+          "alpha": 0.0001
+        },
+        "validation_auroc": 0.6959278922391511
+      },
+      {
+        "hyperparams": {
+          "hidden_layer_sizes": [
+            100,
+            50
+          ],
+          "alpha": 0.0001
+        },
+        "validation_auroc": 0.7256765548127022
+      },
+      {
+        "hyperparams": {
+          "hidden_layer_sizes": [
+            128,
+            64
+          ],
+          "alpha": 0.001
+        },
+        "validation_auroc": 0.6615091281896387
+      },
+      {
+        "hyperparams": {
+          "hidden_layer_sizes": [
+            100,
+            50
+          ],
+          "alpha": 0.001
+        },
+        "validation_auroc": 0.7275527274205822
+      }
+    ],
+    "selected_overrides": {
+      "hidden_layer_sizes": [
+        100,
+        50
+      ],
+      "alpha": 0.001
+    }
+  }
+}
