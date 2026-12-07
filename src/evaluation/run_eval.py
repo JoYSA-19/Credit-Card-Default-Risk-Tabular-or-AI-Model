@@ -13,12 +13,20 @@ import pandas as pd
 import yaml
 
 from src.data.ingest import REPO_ROOT
-from src.evaluation.calibration import recalibrate_predictions
+from src.evaluation.calibration import (
+    apply_subgroup_platt_scalers,
+    fit_subgroup_platt_scalers,
+    recalibrate_predictions,
+)
 from src.evaluation.metrics import (
     compute_calibration_curve_bins,
     compute_discrimination_and_calibration,
 )
-from src.evaluation.subgroups import evaluate_portfolio_el, evaluate_subgroups
+from src.evaluation.subgroups import (
+    assign_binary_subgroups,
+    evaluate_portfolio_el,
+    evaluate_subgroups,
+)
 
 
 CANONICAL_MODELS = ("logistic_regression", "mlp", "xgboost", "tabpfn_v2")
@@ -143,9 +151,12 @@ def run_evaluation(
 
     val_ids = [int(x) for x in splits["val_idx"]]
     test_ids = [int(x) for x in splits["test_idx"]]
-    val_y = data.loc[val_ids, target_col].to_numpy(dtype=np.int64)
+    val_df_features = data.loc[val_ids]
+    val_y = val_df_features[target_col].to_numpy(dtype=np.int64)
     test_df_features = data.loc[test_ids]
     test_y = test_df_features[target_col].to_numpy(dtype=np.int64)
+    val_binary_subgroups = assign_binary_subgroups(val_df_features).to_numpy()
+    test_binary_subgroups = assign_binary_subgroups(test_df_features).to_numpy()
 
     metrics_dir.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, Any] = {
@@ -165,6 +176,7 @@ def run_evaluation(
     exp1_present: list[str] = []
     exp1_missing: list[str] = []
     exp1_platt: dict[str, Any] = {}
+    exp1_subgroup_platt: dict[str, Any] = {}
 
     for model_name in CANONICAL_MODELS:
         loaded = load_model_predictions(
@@ -178,7 +190,25 @@ def run_evaluation(
         variants, overall_rows, cal_meta = _evaluate_single_run(
             exp1_id, model_name, val_pred, test_pred, n_bins=n_bins
         )
+        subg_params = fit_subgroup_platt_scalers(
+            val_y,
+            val_pred["y_prob_raw"].to_numpy(dtype=np.float64),
+            val_binary_subgroups,
+        )
+        subg_probs = apply_subgroup_platt_scalers(
+            test_pred["y_prob_raw"].to_numpy(dtype=np.float64),
+            test_binary_subgroups,
+            subg_params,
+        )
+        variants["subgroup_platt"] = subg_probs
+        overall_rows.append({
+            "exp_id": exp1_id,
+            "model": model_name,
+            "variant": "subgroup_platt",
+            **compute_discrimination_and_calibration(test_y, subg_probs, n_bins=n_bins),
+        })
         exp1_platt[model_name] = cal_meta["platt"]
+        exp1_subgroup_platt[model_name] = subg_params
         for row in overall_rows:
             row["n_train"] = meta.get("n_train", primary_n)
             row["seed"] = meta.get("seed", base_seed)
@@ -237,6 +267,7 @@ def run_evaluation(
         "present_models": exp1_present,
         "missing_models": exp1_missing,
         "platt_params": exp1_platt,
+        "subgroup_platt_params": exp1_subgroup_platt,
     }
 
     # --- Exp 2: Training-Size Sensitivity ---

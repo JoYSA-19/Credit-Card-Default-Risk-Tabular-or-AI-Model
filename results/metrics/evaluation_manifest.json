@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-02T02:08:01.008423+00:00",
+  "generated_at_utc": "2026-12-07T18:59:51.749985+00:00",
   "primary_exp_id": "exp1_primary_n2000_s42",
   "experiments": {
     "exp1_primary_n2000_s42": {
@@ -12,24 +12,74 @@
       "missing_models": [],
       "platt_params": {
         "logistic_regression": {
-          "intercept": -0.3903498596399266,
+          "intercept": -0.3903498596399265,
           "slope": 0.6468447436053517,
           "eps": 1e-06
         },
         "mlp": {
           "intercept": -0.3879686135980444,
-          "slope": 0.7227752780517332,
+          "slope": 0.7227752780517334,
           "eps": 1e-06
         },
         "xgboost": {
           "intercept": -0.23102119330913606,
-          "slope": 0.7743839535826894,
+          "slope": 0.7743839535826893,
           "eps": 1e-06
         },
         "tabpfn_v2": {
           "intercept": -0.18632617150876465,
           "slope": 0.7891536372120961,
           "eps": 1e-06
+        }
+      },
+      "subgroup_platt_params": {
+        "logistic_regression": {
+          "no_recent_delinquency": {
+            "intercept": -1.6018206538732385,
+            "slope": 0.0935749424434325,
+            "eps": 1e-06
+          },
+          "recent_delinquency": {
+            "intercept": 0.09716008143199258,
+            "slope": 0.48961430347545903,
+            "eps": 1e-06
+          }
+        },
+        "mlp": {
+          "no_recent_delinquency": {
+            "intercept": -0.9901233464013423,
+            "slope": 0.4463678311241189,
+            "eps": 1e-06
+          },
+          "recent_delinquency": {
+            "intercept": -0.050269856017324734,
+            "slope": 0.5500916369734269,
+            "eps": 1e-06
+          }
+        },
+        "xgboost": {
+          "no_recent_delinquency": {
+            "intercept": -0.7250800807481592,
+            "slope": 0.5490344945098372,
+            "eps": 1e-06
+          },
+          "recent_delinquency": {
+            "intercept": -0.026196609349759953,
+            "slope": 0.7450096272108147,
+            "eps": 1e-06
+          }
+        },
+        "tabpfn_v2": {
+          "no_recent_delinquency": {
+            "intercept": -0.49913514839843115,
+            "slope": 0.6433359518642199,
+            "eps": 1e-06
+          },
+          "recent_delinquency": {
+            "intercept": -0.09234302548605751,
+            "slope": 0.7939814884920671,
+            "eps": 1e-06
+          }
         }
       }
     },

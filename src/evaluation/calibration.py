@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.special import expit
 from sklearn.isotonic import IsotonicRegression
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 from src.evaluation.metrics import (
     DEFAULT_EPS,
@@ -85,3 +88,53 @@ def recalibrate_predictions(
         },
     }
     return variants, metadata
+
+
+def fit_subgroup_platt_scalers(
+    y_val: np.ndarray,
+    p_val: np.ndarray,
+    val_subgroups: np.ndarray | pd.Series,
+    eps: float = DEFAULT_EPS,
+) -> dict[str, dict[str, float]]:
+    """Fit independent validation-only Platt scalers per delinquency subgroup."""
+    y = np.asarray(y_val, dtype=np.int64)
+    p = np.asarray(p_val, dtype=np.float64)
+    groups = np.asarray([str(g) for g in val_subgroups], dtype=object)
+    if not (len(y) == len(p) == len(groups)):
+        raise ValueError("y_val, p_val, and val_subgroups must have identical length.")
+
+    params_by_group: dict[str, dict[str, float]] = {}
+    for group in sorted(set(groups.tolist())):
+        mask = groups == group
+        y_sub = y[mask]
+        if np.unique(y_sub).size < 2:
+            raise ValueError(
+                f"Subgroup '{group}' must contain both classes in validation predictions."
+            )
+        params_by_group[group] = fit_platt_scaler(y_sub, p[mask], eps=eps)
+    return params_by_group
+
+
+def apply_subgroup_platt_scalers(
+    p: np.ndarray,
+    subgroups: np.ndarray | pd.Series,
+    params_by_group: dict[str, dict[str, float]],
+) -> np.ndarray:
+    """Apply subgroup-specific Platt parameters to raw probabilities."""
+    p_arr = np.asarray(p, dtype=np.float64)
+    groups = np.asarray([str(g) for g in subgroups], dtype=object)
+    if len(p_arr) != len(groups):
+        raise ValueError("p and subgroups must have identical length.")
+
+    unknown = sorted(set(groups.tolist()) - set(params_by_group))
+    if unknown:
+        raise ValueError(
+            f"Unseen subgroup labels without fitted Platt parameters: {unknown}"
+        )
+
+    calibrated = np.empty(len(p_arr), dtype=np.float64)
+    for group, params in params_by_group.items():
+        mask = groups == group
+        if np.any(mask):
+            calibrated[mask] = apply_platt_scaler(p_arr[mask], params)
+    return np.clip(calibrated, 0.0, 1.0).astype(np.float64)

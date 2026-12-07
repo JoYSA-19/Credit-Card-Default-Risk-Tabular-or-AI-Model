@@ -230,9 +230,9 @@ With the project virtual environment already set up, use the corresponding Pytho
 .venv/bin/python -m pytest tests -q
 ```
 
-The evaluation command records coverage in `results/metrics/evaluation_manifest.json`. The two commands refresh the CSVs and 300-DPI figures below.
+The evaluation command records coverage (including Exp 1 `subgroup_platt` fits) in `results/metrics/evaluation_manifest.json`. The two commands refresh the CSVs and 300-DPI figures below.
 
-- `results/metrics/`: `exp1_overall_metrics.csv`, `exp1_reliability_bins.csv`, `exp1_subgroups_binary.csv`, `exp1_subgroups_three_tier.csv`, `exp1_portfolio_el.csv`, `exp2_size_sensitivity.csv`, `exp3_robustness_runs.csv`, `exp3_robustness_summary.csv`, `evaluation_manifest.json`.
+- `results/metrics/`: `exp1_overall_metrics.csv` (raw, global Platt, Isotonic, and `subgroup_platt`), `exp1_reliability_bins.csv`, `exp1_subgroups_binary.csv`, `exp1_subgroups_three_tier.csv`, `exp1_portfolio_el.csv`, `exp2_size_sensitivity.csv`, `exp3_robustness_runs.csv`, `exp3_robustness_summary.csv`, `evaluation_manifest.json`.
 - `results/figures/`: `exp1_reliability_diagrams.png`, `exp1_metrics_comparison.png`, `exp1_subgroup_calibration_el.png`, `exp2_learning_curves.png`, `exp3_robustness.png`.
 
 ---
@@ -251,21 +251,30 @@ Credit-Card-Default-Risk-Tabular-or-AI-Model/
 ├── data/
 │   ├── raw/                   # Raw UCI download (gitignored)
 │   └── processed/             # Cleaned parquet + frozen split indices (tracked)
+├── docs/
+│   ├── overleaf_report/       # Formal ACL LaTeX report source & figures (tracked)
+│   ├── Presentation_Simple_TabPFN_Credit_Risk.pptx   # Final presentation deck (tracked)
+│   └── Revised_Credit_Default_Risk_Project_Proposal.pdf  # Project proposal (tracked)
 ├── src/
 │   ├── data/                  # Ingestion, cleaning, stratified split generation
 │   ├── models/                # LR, MLP, XGBoost, TabPFN v2 runners & CLI
-│   ├── evaluation/            # Discrimination, calibration, Platt/Isotonic, subgroups, EL
+│   ├── evaluation/            # Discrimination, calibration, Platt/Isotonic/Subgroup Platt, EL
 │   └── viz/                   # Reliability diagrams, learning curves, subgroup plots
+├── tests/                     # 65 unit & integration tests across data, models, eval, viz
 └── results/
+    ├── models/                # Fitted Exp 1 models & license (tracked)
     ├── predictions/           # Per-run val/test probability parquets & metadata (tracked)
     ├── metrics/               # Aggregated CSV/JSON metric tables (tracked)
-    └── figures/               # Publication-ready PNG/PDF charts for slides (tracked)
+    └── figures/               # Publication-ready 300-DPI charts (tracked)
 ```
 
 ---
 
-## Key Project Documents
+## Key Project Documents & Deliverables
 
+- [`docs/overleaf_report/main.tex`](docs/overleaf_report/main.tex) — Final ACL-formatted project report (Overleaf-ready source + `figures/`).
+- [`docs/Presentation_Simple_TabPFN_Credit_Risk.pptx`](docs/Presentation_Simple_TabPFN_Credit_Risk.pptx) — Final group presentation deck.
+- [`docs/Revised_Credit_Default_Risk_Project_Proposal.pdf`](docs/Revised_Credit_Default_Risk_Project_Proposal.pdf) — Approved project proposal.
 - [`PLAN.md`](PLAN.md) — Weekly schedule, data/prediction contracts, experiment matrix, and task checklist.
 - [`DECISIONS.md`](DECISIONS.md) — Locked-in choices on baselines, LLM vs. TabPFN framing, UCI code cleanup, splits, calibration, and EL calculation.
 - [`EXPERIMENTS.md`](EXPERIMENTS.md) — Experiment naming scheme and live results tables.

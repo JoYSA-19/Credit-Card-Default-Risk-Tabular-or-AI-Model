@@ -1,0 +1,236 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+
+\title{Can a Pretrained Tabular Foundation Model Reliably Estimate\\Credit-Card Default Risk?\\[2pt]\large Discrimination, Calibration, and Expected Loss}
+
+\author{Jiayi Guan \\
+  Simon Fraser University \\
+  \texttt{jga214@sfu.ca} \And
+  Max Zhao \\
+  Simon Fraser University \\
+  \texttt{jza396@sfu.ca} \And
+  Jonathan Yang \\
+  Simon Fraser University \\
+  \texttt{sya171@sfu.ca}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Credit-risk teams need default probabilities that are not only well ranked but also well calibrated, because Expected Loss is the product of probability of default, loss given default, and exposure. TabPFN v2 is a pretrained tabular foundation model that predicts by in-context learning with frozen weights, but it is untested on calibration-sensitive credit scoring. We benchmark it against logistic regression, a validation-tuned MLP, and validation-tuned XGBoost on the UCI Default of Credit Card Clients data (30,000 borrowers, natural 22.1\% default rate, no resampling), using frozen leakage-free splits and 47 runs across a primary experiment, a training-size sweep (500 to 22,000), and five training seeds. Three findings stand out. First, TabPFN v2 is the best predictor when labels are scarce: at 2,000 training rows it reaches AUROC 0.7575 and wins all five seeds ($0.7627 \pm 0.0040$), but tuned XGBoost matches it by 10,000 rows (0.7725 vs.\ 0.7718) and scores about 35,000$\times$ faster. Second, raw TabPFN v2 is accurate but mildly under-predicts defaults (E/O $0.934 \pm 0.022$ across seeds); validation-only Platt scaling removes this bias. Third, and unexpectedly, global Platt scaling improves portfolio-level calibration while making Expected Loss \emph{worse} on recently delinquent borrowers for all four models (e.g.\ TabPFN v2: $-5.9\%$ to $-14.8\%$), because opposing subgroup errors cancel in the aggregate. Fitting separate validation-only Platt scalers by delinquency status largely removes this distortion for all four models, roughly halving ECE (TabPFN v2 $0.0097$, XGBoost $0.0095$) and bringing subgroup E/O close to $1.0$ ($0.96$--$1.05$), although a residual Expected Loss shortfall remains for delinquent borrowers. Portfolio-level calibration therefore does not certify subgroup reliability, and recalibration must be stratified by risk regime.
+\end{abstract}
+
+\section{Introduction}
+Retail credit provisioning relies on Expected Loss, $\mathrm{EL} = \mathrm{PD} \times \mathrm{LGD} \times \mathrm{EAD}$, so an error in the predicted probability of default (PD) propagates directly into reserves and pricing. A model can rank borrowers well (high AUROC) while still outputting systematically inflated or deflated probabilities, so discrimination alone is not enough \citep{vancalster-2019}.
+
+Foundation models and in-context learning are a central theme of this course, and finance-specific language models such as FinBERT \citep{araci-2019-finbert} and FinGPT \citep{yang-2023-fingpt} are the obvious finance entries. They target unstructured text, however, and the credit data we use contains only 23 numeric and categorical fields. TabPFN v2 \citep{hollmann-2025-tabpfn} is a transformer pretrained on synthetic tabular tasks that predicts a new dataset's labels in a single forward pass over the labeled training rows, with no gradient updates. It lets us test the course question---does large-scale pretraining plus in-context learning transfer to a specialized financial task?---on the modality it was built for.
+
+We ask three research questions. \textbf{RQ1 (performance):} can frozen TabPFN v2 outperform logistic regression, an MLP \citep{yeh-lien-2009}, and tuned XGBoost \citep{chen-guestrin-2016}? \textbf{RQ2 (calibration):} are its raw probabilities better calibrated without task-specific training? \textbf{RQ3 (risk stratification):} are all models equally reliable for borrowers with and without recent delinquency, and what does this imply for Expected Loss?
+
+\textbf{Findings.} (1) TabPFN v2 leads at small training sizes but is matched by XGBoost at 10,000 rows. (2) Its raw probabilities rank and score best but under-predict total defaults; a two-parameter Platt step fixes this. (3) Global recalibration hides opposing biases across delinquency subgroups and worsens high-risk under-reserving in every model, whereas subgroup-conditional Platt scaling largely corrects the cross-group bias and roughly halves overall ECE.
+
+\section{Related Work}
+Yeh and Lien \citep{yeh-lien-2009} introduced this dataset and found a neural network to be the most accurate of six data-mining methods; we promote the MLP to a core baseline for this reason. Gradient-boosted trees such as XGBoost \citep{chen-guestrin-2016} are the standard strong baseline for tabular data. TabPFN \citep{hollmann-2023-tabpfn,hollmann-2025-tabpfn} amortizes Bayesian-style inference over a prior of synthetic causal datasets and reports strong results on datasets of up to about ten thousand rows.
+
+Calibration is assessed with reliability diagrams, Brier score, expected calibration error, and the calibration slope and intercept \citep{vancalster-2019,guo-2017-calibration}. Post-hoc recalibration by Platt scaling \citep{platt-1999} or isotonic regression \citep{zadrozny-elkan-2002} is standard. Our contribution is to evaluate a tabular foundation model on credit risk with calibration as a first-class criterion, and to examine recalibration separately within repayment-history subgroups and in dollar Expected Loss rather than only in aggregate.
+
+\section{Approach}
+\label{sec:approach}
+
+\textbf{Data and cleaning.} We use the UCI Default of Credit Card Clients dataset \citep{uci-credit-default} ($N=30{,}000$, 23 predictors, 22.12\% default rate). We drop \texttt{ID}, assign a stable \texttt{row\_id}, and collapse the sparse undocumented codes \texttt{EDUCATION} $\{0,5,6\}\to4$ and \texttt{MARRIAGE} $\{0\}\to3$. The repayment codes \texttt{PAY\_0}, \texttt{PAY\_2}--\texttt{PAY\_6} are kept intact: $-2$ (no consumption), $-1$ (paid in full), and $0$ (revolving) are distinct from delinquency ($\geq 1$ month overdue) and cover over 60\% of rows. We do not use SMOTE or any resampling, since it shifts the class prior and invalidates raw calibration metrics.
+
+\textbf{Frozen splits.} With seed 42 we freeze a 2,000-row validation set (442 defaults), a 6,000-row test set (1,327 defaults), and a 22,000-row training pool. All training sets are drawn only from the pool, with zero overlap among the three partitions. Nested subsets ($500 \subset 1{,}000 \subset 2{,}000 \subset 5{,}000 \subset 10{,}000 \subset 22{,}000$) support the size sweep, and five independent 2,000-row draws (seeds 42, 101, 202, 303, 404) support the robustness study. Every model is scored on the same 6,000 test borrowers.
+
+\textbf{Models.} Preprocessing is fitted on training rows only.
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \textbf{LR}: standard scaling and one-hot encoding of \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE}.
+  \item \textbf{MLP}: same preprocessing; tuned on validation AUROC over four configurations (selected: hidden layers $[100,50]$, $\alpha=10^{-3}$, early stopping).
+  \item \textbf{XGBoost}: raw integer features; tuned over eight configurations on validation AUROC (selected: 300 trees, depth 3, learning rate 0.03).
+  \item \textbf{TabPFN v2}: frozen checkpoint (\texttt{tabpfn==10.3.0}, v2 weights) conditioning on the training rows in context, scored in batches of 1,024 on one RTX~3060. Its documented context limit is 10,000 rows, so it is not run at 22,000.
+\end{itemize}
+Hyperparameters tuned in the primary experiment are reused for the other experiments. TabPFN v2 receives no tuning.
+
+\textbf{Metrics.} Discrimination: AUROC (primary) and PR-AUC. Calibration: Brier score; expected calibration error (ECE) with 10 equal-width bins; the calibration slope and calibration-in-the-large intercept \citep{vancalster-2019} computed on probabilities clipped to $[10^{-6}, 1-10^{-6}]$; and the expected-to-observed ratio $\mathrm{E/O}=\sum_i \hat p_i / \sum_i y_i$.
+
+\textbf{Recalibration.} Global Platt scaling (unpenalized logistic regression on the logit of the raw probability; primary) and isotonic regression (secondary check) are fitted strictly on validation predictions and applied to test predictions. Following our subgroup error-cancellation finding, we also evaluate \emph{subgroup-conditional Platt scaling}, fitting two independent Platt scalers on the validation partition for $\texttt{PAY\_0}\geq1$ versus $\texttt{PAY\_0}\leq0$ and applying each to the corresponding test stratum. We always report raw and recalibrated results side by side.
+
+\textbf{Risk strata and Expected Loss.} The primary split is \emph{recent delinquency} (\texttt{PAY\_0}$\geq1$) versus not (\texttt{PAY\_0}$\leq0$). A secondary three-tier split separates \emph{never delinquent} ($\max \texttt{PAY}\leq0$), \emph{past-only delinquent} (\texttt{PAY\_0}$\leq0$ and $\max$ of \texttt{PAY\_2}--\texttt{PAY\_6}$\geq1$), and \emph{currently delinquent}. We compute illustrative Expected Loss $\sum_i \hat p_i\,\mathrm{LGD}\,\mathrm{EAD}_i$ against realized loss $\sum_i y_i\,\mathrm{LGD}\,\mathrm{EAD}_i$ with a fixed $\mathrm{LGD}=0.80$. The primary exposure proxy is $\mathrm{EAD}=\max(\texttt{BILL\_AMT1},0)$ and the check is $\mathrm{EAD}=\texttt{LIMIT\_BAL}$. Because LGD is a constant multiplier, percentage EL error does not depend on its value; the exposure proxy does matter. The dataset has no recoveries or post-default drawdowns, so these dollar figures measure relative calibration bias, not audited reserves.
+
+\section{Experiments}
+
+\subsection{Implementation}
+\textbf{Written by us:} data ingestion, cleaning and frozen-split generation (Jiayi); the unified training runner, tuning, and TabPFN inference wrapper (Max); and the metric, recalibration, subgroup, Expected Loss, and plotting code (Jonathan). A suite of 65 automated tests covers splits, model contracts, metrics, subgroup definitions, and the end-to-end evaluation. \textbf{Taken from elsewhere:} \texttt{scikit-learn}, \texttt{xgboost}, the released TabPFN v2 checkpoint and \texttt{tabpfn} package, and the UCI data. In total 47 runs (four models across 12 configurations, minus TabPFN v2 at 22,000 rows) are evaluated; the repository tracks all predictions, so the full evaluation can be reproduced on CPU.
+
+\subsection{Results}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Model & Variant & AUROC & PR-AUC & Brier & ECE & Slope & E/O \\
+\midrule
+LR      & Raw   & .7136 & .4884 & .1476 & .0567 & .810 & 1.000 \\
+        & Platt & .7136 & .4884 & .1512 & .0655 & 1.252 & 1.003 \\
+MLP     & Raw   & .7371 & .4957 & .1463 & .0391 & .722 & 1.072 \\
+        & Platt & .7371 & .4957 & .1458 & .0288 & .999 & .993 \\
+XGBoost & Raw   & .7472 & .5151 & .1422 & .0339 & .768 & .989 \\
+        & Platt & .7472 & .5151 & \textbf{.1414} & \textbf{.0169} & .992 & .998 \\
+TabPFN v2 & Raw   & \textbf{.7575} & \textbf{.5247} & .1396 & .0276 & .800 & .967 \\
+        & Platt & \textbf{.7575} & \textbf{.5247} & \textbf{.1393} & .0184 & \textbf{1.013} & .996 \\
+\bottomrule
+\end{tabular}
+\caption{Experiment 1 (2,000 training rows, seed 42; 6,000 test borrowers). Ideal slope and E/O are 1. Isotonic regression lowers ECE for LR (.0179) and MLP (.0160) but lowers PR-AUC by 0.020--0.026 for all models.}
+\label{tab:exp1}
+\end{table*}
+
+\subsubsection{Experiment 1: discrimination and calibration}
+Table~\ref{tab:exp1} shows a clear ordering at 2,000 training rows: TabPFN v2 $>$ XGBoost $>$ MLP $>$ LR in both AUROC and PR-AUC. TabPFN v2 beats tuned XGBoost by 0.010 AUROC and logistic regression by 0.044 without any gradient update, confirming that default risk depends on non-linear interactions among repayment history and billing amounts. Raw TabPFN v2 also has the lowest Brier score (0.1396) and ECE (0.0276), yet its E/O of 0.967 shows it under-predicts total defaults (mean predicted PD 0.214 vs.\ observed 0.221), whereas the raw MLP over-predicts (E/O 1.072).
+
+Figure~\ref{fig:reliability} shows where each model is miscalibrated. Platt scaling helps the non-linear models: it halves XGBoost's ECE (0.0339 to 0.0169), cuts TabPFN v2's by a third (0.0276 to 0.0184), and corrects the MLP's over-prediction. It \emph{hurts} logistic regression (ECE 0.0567 to 0.0655, Brier 0.1476 to 0.1512). The linear model's reliability curve is non-monotone in the upper bins, which a monotone two-parameter logit transform cannot repair; isotonic regression does lower its ECE (to 0.0179) but at a PR-AUC cost, because ties in 2,000 validation rows create flat probability steps. This supports Platt scaling as our primary recalibrator.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/exp1_reliability_diagrams.png}
+\caption{Ten-bin reliability diagrams on the test set, raw versus Platt-recalibrated, with bin counts below (Experiment 1).}
+\label{fig:reliability}
+\end{figure*}
+
+\subsubsection{Risk stratification and Expected Loss}
+Risk is highly concentrated. Borrowers who are currently delinquent (\texttt{PAY\_0}$\geq1$) are 22.7\% of the test set (1,359) but default at 50.4\%, versus 13.8\% for the rest (4,641), and they account for 54.6\% of realized statement-balance loss (NT\$28.6M of 52.4M). The three-tier default rates are 12.0\% (never), 25.2\% (past only), and 50.4\% (currently delinquent). Within every tier TabPFN v2 ranks best (within-tier AUROC 0.717 for currently delinquent and 0.607 for never delinquent); logistic regression is near chance for never-delinquent borrowers (0.526).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{$\texttt{PAY\_0}\geq1$} & \multicolumn{2}{c}{$\texttt{PAY\_0}\leq0$} \\
+Model & Var. & E/O & EL err. & E/O & EL err. \\
+\midrule
+LR      & Raw   & .847 & $-27.9$ & 1.163 & $+37.6$ \\
+        & Platt & .715 & $-39.2$ & 1.310 & $+55.9$ \\
+        & Subg. & .959 & $-19.3$ & 1.045 & $+26.0$ \\
+MLP     & Raw   & .982 & $-15.9$ & 1.167 & $-3.8$ \\
+        & Platt & .814 & $-30.3$ & 1.184 & $+8.5$ \\
+        & Subg. & .961 & $-18.5$ & 1.033 & $+4.7$ \\
+XGBoost & Raw   & .977 & $-9.0$ & 1.002 & $+2.4$ \\
+        & Platt & .883 & $-18.6$ & 1.120 & $+19.4$ \\
+        & Subg. & .969 & $-11.5$ & 1.033 & $+14.4$ \\
+TabPFN v2 & Raw & 1.005 & $-5.9$ & .925 & $-16.4$ \\
+        & Platt & .924 & $-14.8$ & 1.072 & $+4.8$ \\
+        & Subg. & .964 & $-11.2$ & 1.032 & $+5.4$ \\
+\bottomrule
+\end{tabular}
+\caption{Subgroup E/O and Expected Loss error (\%, $\mathrm{EAD}=\max(\texttt{BILL\_AMT1},0)$, $\mathrm{LGD}=0.80$) by recent delinquency across raw, global Platt, and subgroup-conditional Platt (\emph{Subg.}).}
+\label{tab:subgroup}
+\end{table}
+
+\textbf{The global calibration illusion.} At the portfolio level, global Platt scaling looks like a clear win: for XGBoost the Expected Loss error on statement balances falls from $-3.82\%$ to $-1.33\%$, and for TabPFN v2 from $-10.63\%$ to $-5.89\%$ (and from $-9.49\%$ to $-1.78\%$ under the \texttt{LIMIT\_BAL} proxy). Table~\ref{tab:subgroup} shows what is underneath. For every model, global Platt scaling \emph{worsens} the under-prediction on currently delinquent borrowers: TabPFN v2's E/O falls from 1.005 to 0.924 and its EL error from $-5.9\%$ to $-14.8\%$; XGBoost's EL error doubles from $-9.0\%$ to $-18.6\%$ (a NT\$5.3M shortfall) while it over-reserves non-delinquent borrowers by NT\$4.6M ($+19.4\%$); the errors cancel in the total. The cause is that the raw models are overconfident in the tails (slopes 0.72--0.81), so a single global slope below one compresses high probabilities down and lifts low ones, even though raw TabPFN v2 and XGBoost are already well calibrated on the delinquent group. The \texttt{LIMIT\_BAL} proxy shows the same direction (e.g.\ TabPFN v2 on currently delinquent: $-5.2\%$ to $-11.2\%$). Passing a portfolio-wide calibration check therefore does not establish reliability within risk strata.
+
+\textbf{Subgroup-conditional recalibration.} Fitting separate validation-only Platt scalers for $\texttt{PAY\_0}\geq1$ and $\texttt{PAY\_0}\leq0$ largely corrects this cross-stratum distortion (Table~\ref{tab:subgroup}). This is a single-seed result on the 2,000-row validation split. Across all four models, subgroup E/O tightens to $0.959$--$0.969$ (delinquent) and $1.032$--$1.045$ (non-delinquent), while delinquent statement-balance EL shortfalls narrow markedly relative to global Platt (LR $-39.2\%$ to $-19.3\%$, MLP $-30.3\%$ to $-18.5\%$, XGBoost $-18.6\%$ to $-11.5\%$, TabPFN v2 $-14.8\%$ to $-11.2\%$). Overall calibration improves simultaneously: ECE drops roughly in half (XGBoost $0.0169$ to $0.0095$, TabPFN v2 $0.0184$ to $0.0097$, MLP $0.0288$ to $0.0144$), LR's global-Platt failure is repaired (ECE $0.0655$ to $0.0239$), and overall AUROC edges upward (TabPFN v2 $.7575$ to $.7582$, XGBoost $.7472$ to $.7522$) because stratum-specific shifts sharpen between-group separation. At the portfolio level, TabPFN v2's EL error under the \texttt{LIMIT\_BAL} proxy shrinks to $-0.24\%$ and XGBoost's statement-balance EL error to $+0.26\%$. Two gaps remain, however: XGBoost still over-reserves non-delinquent borrowers ($+14.4\%$), and a $-11.2\%$ to $-11.5\%$ statement-balance shortfall persists inside $\texttt{PAY\_0}\geq1$ for TabPFN v2 and XGBoost despite near-unit E/O, indicating residual within-stratum dependence between PD calibration and revolving exposure size.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/exp1_subgroup_calibration_el.png}
+\caption{Delinquency subgroups (Experiment 1). Top: observed versus predicted PD and EL error for the binary split. Bottom: E/O and EL error for the three-tier split.}
+\label{fig:subgroup}
+\end{figure*}
+
+\subsubsection{Experiment 2: training-size sweep}
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$n$ & LR & MLP & XGBoost & TabPFN v2 \\
+\midrule
+500    & .7026 & .6487 & .7209 & \textbf{.7397} \\
+1,000  & .7158 & .6889 & .7455 & \textbf{.7542} \\
+2,000  & .7136 & .7371 & .7472 & \textbf{.7575} \\
+5,000  & .7219 & .7533 & .7642 & \textbf{.7675} \\
+10,000 & .7237 & .7533 & \textbf{.7725} & .7718 \\
+22,000 & .7251 & \textbf{.7750} & .7740 & n/a \\
+\bottomrule
+\end{tabular}
+\caption{Raw test AUROC versus training size (seed 42). TabPFN v2 is not run above its 10,000-row context limit.}
+\label{tab:exp2}
+\end{table}
+
+Table~\ref{tab:exp2} and Figure~\ref{fig:exp2} show two regimes. With scarce labels TabPFN v2 dominates: at 500 rows (111 defaults) it reaches AUROC 0.7397, comparable to a 2,000-row MLP (0.7371) with only a quarter of the data, while the MLP collapses to 0.6487 and over-predicts defaults (E/O 1.39). The curves cross near the context limit: at 5,000 rows XGBoost already has a lower raw Brier score (0.1367 vs.\ 0.1373) and ECE, and at 10,000 rows it edges TabPFN v2 on AUROC (0.7725 vs.\ 0.7718), Brier (0.1354 vs.\ 0.1362), and raw ECE (0.0115 vs.\ 0.0253). With the full 22,000-row pool the MLP reaches 0.7750, tied with XGBoost (0.7740), consistent with the MLP result of \citet{yeh-lien-2009} on the full data.
+
+Cost differs sharply. Scoring the 8,000 validation and test rows takes 0.009--0.018\,s on CPU for LR, MLP, and XGBoost, but 15.3\,s, 26.6\,s, 52.7\,s, 151.9\,s, and 371.8\,s on GPU for TabPFN v2 at 500, 1,000, 2,000, 5,000, and 10,000 training rows, because attention runs over all context rows at inference time. At 10,000 rows this is roughly 35,000 times slower than XGBoost.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/exp2_learning_curves.png}
+\caption{Test AUROC and Brier score versus training size (log scale); the dotted line marks TabPFN v2's 10,000-row limit (Experiment 2).}
+\label{fig:exp2}
+\end{figure*}
+
+\subsubsection{Experiment 3: seed robustness}
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & AUROC & Raw E/O & Platt ECE \\
+\midrule
+LR        & .7180 $\pm$ .0056 & .999 $\pm$ .004 & .0594 $\pm$ .0037 \\
+MLP       & .7352 $\pm$ .0117 & 1.003 $\pm$ .059 & .0316 $\pm$ .0065 \\
+XGBoost   & .7535 $\pm$ .0065 & .985 $\pm$ .007 & .0205 $\pm$ .0054 \\
+TabPFN v2 & \textbf{.7627 $\pm$ .0040} & \textbf{.934 $\pm$ .022} & \textbf{.0154 $\pm$ .0025} \\
+\bottomrule
+\end{tabular}
+\caption{Five training draws at $n=2{,}000$ (mean $\pm$ sample std over seeds 42, 101, 202, 303, 404). Platt scaling brings TabPFN v2's E/O to $0.993 \pm 0.005$ and the MLP's raw E/O std from 0.059 to 0.004.}
+\label{tab:exp3}
+\end{table}
+
+TabPFN v2 has the highest AUROC and lowest raw Brier score on all five seeds (AUROC 0.7575--0.7680, Brier 0.1366--0.1396), with a standard deviation 38\% smaller than XGBoost's and 66\% smaller than the MLP's (Table~\ref{tab:exp3}, Figure~\ref{fig:exp3}). Raw E/O is below one on every seed (0.913--0.967), so the under-prediction in Experiment~1 is systematic rather than a seed artifact; the calibration intercept averages $+0.117$. Validation-only Platt scaling removes it (E/O $0.993 \pm 0.005$) and gives TabPFN v2 the best Platt ECE over seeds. The raw MLP's E/O swings between 0.93 and 1.07 across seeds, which Platt scaling stabilizes.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/exp3_robustness.png}
+\caption{Per-seed points and mean $\pm$ std for AUROC, Brier score, and E/O at $n=2{,}000$ (Experiment 3).}
+\label{fig:exp3}
+\end{figure*}
+
+\section{Discussion}
+\textbf{Tabular foundation models versus finance LLMs.} FinBERT and FinGPT add domain knowledge about financial \emph{language}; they do not help with a table of 23 numbers, and serializing numbers into text would add prompt-format confounds and lose numeric precision. Domain adaptation and data-modality suitability are therefore separate questions. Our results show that pretraining with in-context transfer does work on a quantitative credit task when the foundation model matches the modality, giving gains of 0.010--0.019 AUROC over XGBoost for 500 to 2,000 training rows.
+
+\textbf{In-context versus task-specific learning.} The two paradigms occupy different regimes. Frozen in-context inference wins under label scarcity and needs no tuning, while tuned trees and networks catch up by 10,000 to 22,000 rows at millisecond CPU cost. A natural architecture combines them: a language model could turn unstructured borrower documents into features that are joined with billing tables and scored by TabPFN v2 for thin-file segments or XGBoost for the core portfolio, followed by subgroup-aware calibration.
+
+\textbf{Practical guidance.} For cold-start or thin-file portfolios with at most about 2,000 labeled accounts and batch scoring, TabPFN v2 with Platt recalibration is the strongest option. For portfolios of 10,000 or more labeled accounts, or real-time scoring, XGBoost matches its accuracy at millisecond latency and with tree-based explanations. Whatever the model, calibration should be validated and fitted per risk stratum (e.g.\ \texttt{PAY\_0}$\geq1$ versus $\leq0$) before probabilities enter Expected Loss. For a linear scorecard, global Platt scaling can worsen calibration, so isotonic regression or feature binning is preferable.
+
+\section{Limitations}
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \textbf{Illustrative loss.} The data have no recoveries or credit conversion factors, so $\mathrm{LGD}=0.80$ and the two exposure proxies are assumptions; our dollar figures show relative bias, not reserves.
+  \item \textbf{Scope.} One Taiwanese bank in 2005 and a fixed 23-feature snapshot without bureau scores; conclusions may shift for modern portfolios.
+  \item \textbf{Tuning.} MLP and XGBoost were tuned once at 2,000 rows and reused at other sizes; per-size tuning could raise their large-$n$ results. TabPFN v2 was not tuned, by design.
+  \item \textbf{Subgroup recalibration.} The subgroup-conditional Platt result comes from the primary experiment only (one training draw, 2,000 validation rows split into two strata).
+  \item \textbf{Variance.} The test set is fixed (6,000 rows) and the size sweep uses one seed; the seed study varies only the training draw. Platt and isotonic recalibrators are fitted on 2,000 validation rows, which limits isotonic regression in particular.
+  \item \textbf{Governance.} TabPFN v2 lacks native monotonic constraints and fast exact feature attributions, and its latency limits real-time use, which matters for regulated adverse-action explanations.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+A frozen pretrained tabular foundation model is the strongest and most stable credit-default predictor when labels are scarce, but it is matched by tuned gradient boosting at 10,000 rows at a tiny fraction of the cost, and its raw probabilities need a light recalibration step. The more general lesson is methodological: global recalibration can make aggregate metrics look better while making the highest-risk segment worse, so credit models should be audited, and recalibrated, by risk stratum. Our validation-only subgroup-conditional Platt experiment confirms this remedy in practice: stratifying recalibration by recent delinquency brings subgroup E/O close to $1.0$, roughly halves overall ECE for the non-linear models, and substantially reduces cross-stratum error cancellation. Remaining within-stratum exposure-linked EL gaps motivate future work on exposure-weighted or multi-tier recalibration, additional datasets and recent TabPFN versions, and the hybrid text-plus-table pipeline described above.
+
+\textbf{Division of work.} Jiayi Guan: data engineering, cleaning, and frozen splits. Max Zhao: model integration, tuning, GPU inference, and prediction artifacts. Jonathan Yang: evaluation, recalibration, risk stratification, Expected Loss analysis, and figures. All members share the writing. Code, frozen splits, predictions, metrics, and figures are in the project repository.
+
+\bibliography{custom}
+
+\end{document}

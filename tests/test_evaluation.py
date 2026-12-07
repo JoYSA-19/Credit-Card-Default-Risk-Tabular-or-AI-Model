@@ -11,7 +11,11 @@ import pytest
 from scipy.special import expit
 from sklearn.metrics import roc_auc_score
 
-from src.evaluation.calibration import recalibrate_predictions
+from src.evaluation.calibration import (
+    apply_subgroup_platt_scalers,
+    fit_subgroup_platt_scalers,
+    recalibrate_predictions,
+)
 from src.evaluation.metrics import (
     compute_calibration_curve_bins,
     compute_calibration_slope_intercept,
@@ -82,6 +86,43 @@ def test_recalibration_val_only_improves_shift_and_preserves_auroc():
     platt_metrics = compute_discrimination_and_calibration(y_test, variants["platt"])
     assert platt_metrics["brier_score"] < raw_metrics["brier_score"]
     assert abs(platt_metrics["eo_ratio"] - 1.0) < abs(raw_metrics["eo_ratio"] - 1.0)
+
+
+def test_subgroup_platt_corrects_opposing_stratum_biases():
+    rng = np.random.default_rng(2026)
+
+    def _make_split(n_per_group: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        logits_hi = rng.normal(0.0, 0.9, size=n_per_group)
+        logits_lo = rng.normal(-1.5, 0.9, size=n_per_group)
+        # Opposing biases: recent_delinquency under-predicts, no_recent_delinquency over-predicts
+        y_hi = rng.binomial(1, expit(logits_hi + 0.8))
+        y_lo = rng.binomial(1, expit(logits_lo - 0.8))
+        y = np.concatenate([y_hi, y_lo])
+        p = expit(np.concatenate([logits_hi, logits_lo]))
+        groups = np.array(
+            ["recent_delinquency"] * n_per_group + ["no_recent_delinquency"] * n_per_group
+        )
+        return y, p, groups
+
+    y_val, p_val, g_val = _make_split(1000)
+    y_test, p_test, g_test = _make_split(1500)
+
+    global_variants, _ = recalibrate_predictions(y_val, p_val, p_test)
+    p_global = global_variants["platt"]
+
+    subg_params = fit_subgroup_platt_scalers(y_val, p_val, g_val)
+    assert set(subg_params) == {"recent_delinquency", "no_recent_delinquency"}
+    p_subg = apply_subgroup_platt_scalers(p_test, g_test, subg_params)
+    assert np.all((p_subg >= 0.0) & (p_subg <= 1.0))
+
+    for label in ("recent_delinquency", "no_recent_delinquency"):
+        mask = g_test == label
+        global_eo = compute_discrimination_and_calibration(y_test[mask], p_global[mask])["eo_ratio"]
+        subg_eo = compute_discrimination_and_calibration(y_test[mask], p_subg[mask])["eo_ratio"]
+        assert abs(subg_eo - 1.0) < abs(global_eo - 1.0)
+
+    with pytest.raises(ValueError, match="Unseen subgroup labels"):
+        apply_subgroup_platt_scalers(p_test[:2], np.array(["recent_delinquency", "unknown"]), subg_params)
 
 
 def test_delinquency_subgroup_definitions_match_dec008():
@@ -276,6 +317,11 @@ evaluation:
         "mlp",
         "tabpfn_v2",
     ]
+    assert "subgroup_platt_params" in manifest["experiments"]["exp1_primary_n40_s42"]
+    overall_df = pd.read_csv(metrics_dir / "exp1_overall_metrics.csv")
+    subg_bin_df = pd.read_csv(metrics_dir / "exp1_subgroups_binary.csv")
+    assert "subgroup_platt" in set(overall_df["variant"])
+    assert "subgroup_platt" in set(subg_bin_df["variant"])
     for fname in (
         "exp1_overall_metrics.csv",
         "exp1_reliability_bins.csv",

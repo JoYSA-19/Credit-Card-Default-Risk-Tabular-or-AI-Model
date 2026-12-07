@@ -45,3 +45,6 @@ results/models/exp1_primary_n2000_s42/*
 *.pt
 *.ckpt
 *.safetensors
+
+# Local Overleaf packaging archive (keep docs/overleaf_report/ source tracked)
+docs/Credit_Card_Default_Risk_Report_Overleaf.zip

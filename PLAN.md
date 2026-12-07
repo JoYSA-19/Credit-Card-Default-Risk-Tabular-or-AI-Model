@@ -116,5 +116,5 @@ Dedicate an explicit section in the final presentation and analysis to **Tabular
 ### Week 3 — Sensitivity, Robustness & Presentation
 - [x] `[Max]` Run Exp 2 training-size sensitivity (`500, 1000, 2000, 5000, 10000`, plus `22000` for LR/MLP/XGBoost) and Exp 3 5-seed robustness (`n = 2,000`).
 - [x] `[Jonathan]` Aggregate Exp 2 learning-curve plots and Exp 3 mean ± std summary tables into `results/` and `EXPERIMENTS.md`.
-- [ ] `[All]` Interpret calibration vs. discrimination tradeoffs, subgroup EL errors, and TabPFN v2 vs. Finance LLM takeaways.
-- [ ] `[All]` Draft and rehearse final presentation slides.
+- [x] `[All]` Interpret calibration vs. discrimination tradeoffs, subgroup EL errors, and TabPFN v2 vs. Finance LLM takeaways.
+- [x] `[All]` Draft and rehearse final presentation slides.
